@@ -1,0 +1,126 @@
+# Configuration
+
+SpecForge offers flexible configuration options at multiple levels, allowing you to customize behavior globally or for specific tests.
+
+## Basic Configuration
+
+When you initialize SpecForge, it creates a `forge_helper.rb` file in your `spec_forge` directory. This serves as your central configuration file:
+
+```ruby
+SpecForge.configure do |config|
+  # Base URL for all requests
+  config.base_url = "http://localhost:3000"
+
+  # Default headers sent with every request
+  config.headers = {
+    "Authorization" => "Bearer #{ENV.fetch("API_TOKEN", "")}",
+    "Accept" => "application/json"
+  }
+
+  # Optional: Default query parameters for all requests
+  config.query = {
+    api_key: ENV["API_KEY"]
+  }
+end
+```
+
+## Framework Integration
+
+SpecForge works seamlessly with Rails and RSpec:
+
+```ruby
+# Rails Integration
+require_relative "../config/environment"
+
+# RSpec Integration (includes your existing configurations)
+require_relative "../spec/spec_helper"
+
+# Load custom files (models, libraries, etc)
+Dir[File.join(__dir__, "..", "lib", "**", "*.rb")].sort.each { |f| require f }
+```
+
+## Configuration Levels
+
+All configuration options can be overridden at three levels (in order of precedence):
+
+1. Individual expectation (highest priority)
+2. Spec level
+3. Global configuration (forge_helper.rb) (lowest priority)
+
+Example of overriding at different levels:
+
+```yaml
+# Override at spec level
+get_user:
+  base_url: https://staging.example.com
+  headers:
+    x_custom_header: "overridden" # Underscore keys automatically convert to "X-Custom-Header"
+
+  expectations:
+  # Override for a specific expectation
+  - base_url: https://prod.example.com
+    headers:
+      X-Custom-Header: "expectation-specific" # HTTP-style headers used as-is
+    expect:
+      status: 200
+```
+
+## Factory Configuration
+
+SpecForge provides flexible configuration options for working with FactoryBot factories:
+
+```ruby
+SpecForge.configure do |config|
+  # Disable auto-discovery if needed (default: true)
+  config.factories.auto_discover = false
+
+  # Add custom factory paths (appends to default paths)
+  config.factories.paths += ["lib/factories"]
+end
+```
+
+## Debug Configuration
+
+Configure debugging behavior:
+
+```ruby
+SpecForge.configure do |config|
+  # Custom debug handler (defaults to printing state overview)
+  config.on_debug { binding.pry }  # Requires 'pry' gem
+end
+```
+
+Enable debugging at the spec or expectation level:
+
+```yaml
+get_users:
+  debug: true  # Debug all expectations in this spec
+  path: /users
+  expectations:
+  - expect:
+      status: 200
+  - debug: true  # Debug just this expectation
+    expect:
+      status: 404
+```
+
+## Test Framework Configuration
+
+Access RSpec's configuration through the `specs` attribute:
+
+```ruby
+SpecForge.configure do |config|
+  # Setup before all tests
+  config.specs.before(:suite) do
+    DatabaseCleaner.strategy = :truncation
+    DatabaseCleaner.clean_with(:truncation)
+  end
+
+  # Wrap each test
+  config.specs.around do |example|
+    DatabaseCleaner.cleaning do
+      example.run
+    end
+  end
+end
+```
