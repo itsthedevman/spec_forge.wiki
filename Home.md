@@ -32,10 +32,9 @@ SpecForge shines when you need:
 ## Quick Navigation
 
 - [Getting Started](Getting-Started)
-- [Installation](Installation)
-- [Running Tests](Running-Tests)
 - [Configuration](Configuration)
 - [Writing Tests](Writing-Tests)
+- [Running Tests](Running-Tests)
 - [Dynamic Features](Dynamic-Features)
 - [Factory Support](Factory-Support)
 - [RSpec Matchers](RSpec-Matchers)

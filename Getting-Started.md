@@ -57,9 +57,9 @@ SpecForge.configure do |config|
 end
 ```
 
-## Writing Your First Test
+## Forging Your First Test
 
-Create a new spec file:
+Let's write a simple test to verify a user endpoint. Create a new spec file:
 
 ```bash
 spec_forge new spec users
@@ -82,7 +82,7 @@ get_user:
 
 ## Running Tests
 
-Run all tests:
+Run your tests with:
 
 ```bash
 spec_forge run
