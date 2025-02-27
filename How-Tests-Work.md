@@ -1,5 +1,3 @@
-# How Tests Work
-
 Understanding how SpecForge processes your YAML specs can help you write more effective tests and debug issues when they arise.
 
 ## The Conversion Process

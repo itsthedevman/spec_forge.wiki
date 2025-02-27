@@ -1,5 +1,3 @@
-# Getting Started with SpecForge
-
 This guide will help you quickly set up SpecForge and write your first API tests.
 
 ## Installation

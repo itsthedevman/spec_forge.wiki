@@ -1,5 +1,3 @@
-# RSpec Matchers
-
 SpecForge leverages RSpec's powerful matchers to validate responses. These matchers provide flexibility in testing while maintaining readability.
 
 ## Basic Matchers

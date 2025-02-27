@@ -1,5 +1,3 @@
-# Running Tests
-
 As your test suite grows, you'll want more control over which tests to run. SpecForge provides several ways to target specific tests.
 
 ## Running All Tests

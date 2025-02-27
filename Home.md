@@ -1,5 +1,3 @@
-# SpecForge Wiki
-
 Welcome to the SpecForge wiki! This serves as the central location for in-depth documentation, guides, and best practices for using SpecForge in your projects.
 
 ## What is SpecForge?

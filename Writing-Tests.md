@@ -1,5 +1,3 @@
-# Writing Tests
-
 ## Basic Structure
 
 Every spec needs a path, HTTP method, and at least one expectation:

@@ -1,5 +1,3 @@
-# Dynamic Features
-
 SpecForge offers several ways to make your tests more dynamic and data-driven.
 
 ## Variables
