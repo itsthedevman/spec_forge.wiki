@@ -33,6 +33,7 @@
 ## Factory Support
 * [Using Factories](Factory-Support#using-factories)
 * [YAML Factories](Factory-Support#yaml-factory-definitions)
+* [Factory Lists](Factory-Lists)
 
 ## RSpec Matchers
 * [Basic Matchers](RSpec-Matchers#basic-matchers)
