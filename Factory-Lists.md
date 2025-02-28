@@ -149,6 +149,7 @@ variables:
   user_count: variables.users.size
 ```
 
+<!--
 ## Example: Testing a Collection Endpoint
 
 Here's a complete example using factory lists to test an endpoint that returns multiple users:
@@ -189,3 +190,4 @@ list_users:
           - id: variables.third_user.id
             name: variables.third_user.name
 ```
+-->
