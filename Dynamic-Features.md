@@ -1,6 +1,10 @@
+# Dynamic Features
+
 SpecForge offers several ways to make your tests more dynamic and data-driven.
 
-## Variables
+## Variables System
+
+### Local Variables
 
 Variables let you define and reuse values throughout your specs:
 
@@ -26,7 +30,66 @@ list_posts:
 
 Variables can be defined at both the spec and expectation level, with expectation-level variables taking precedence.
 
-## Transformations
+### Global Variables
+
+For data shared across multiple specs, use global variables:
+
+```yaml
+global:
+  variables:
+    api_version: "v1"
+    base_path: "/api/v1"
+
+get_users:
+  path: "global.variables.base_path/users"
+  expectations:
+  - expect:
+      status: 200
+```
+
+See [Context System](Context-System.md#global-variables) for more details.
+
+## Data Generation
+
+### Using Faker
+
+Access any Faker method using the `faker` namespace:
+
+```yaml
+create_user:
+  variables:
+    username: faker.internet.username
+    email: faker.internet.email
+    address:
+      street: faker.address.street_address
+      city: faker.address.city
+      state: faker.address.state
+      zip: faker.address.zip_code
+  body:
+    username: variables.username
+    email: variables.email
+    address: variables.address
+```
+
+### Using Factories
+
+Generate test objects using FactoryBot through the `factories` namespace:
+
+```yaml
+create_post:
+  variables:
+    user: factories.user
+    category: factories.category
+  body:
+    title: faker.lorem.sentence
+    content: faker.lorem.paragraphs
+    user_id: variables.user.id
+    category_id: variables.category.id
+```
+
+## Data Manipulation
+
+### Transformations
 
 Transform data using built-in helpers:
 
@@ -45,7 +108,7 @@ create_user:
     email: faker.internet.email
 ```
 
-## Chaining
+### Chaining
 
 Access nested attributes and methods through chaining:
 
@@ -68,41 +131,36 @@ list_posts:
     title_name: faker.name.first_name.titleize
 ```
 
-## Using Faker
+## State Management
 
-Access any Faker method using the `faker` namespace:
+### Store Functionality
+
+Store and reference API responses between tests:
 
 ```yaml
 create_user:
-  variables:
-    username: faker.internet.username
+  path: "/users"
+  method: post
+  body:
+    name: faker.name.name
     email: faker.internet.email
-    address:
-      street: faker.address.street_address
-      city: faker.address.city
-      state: faker.address.state
-      zip: faker.address.zip_code
-  body:
-    username: variables.username
-    email: variables.email
-    address: variables.address
+  store_as: new_user  # Store this response
+  expectations:
+  - expect:
+      status: 201
+
+get_user:
+  path: "/users/{id}"
+  query:
+    id: store.new_user.body.id  # Reference stored data
+  expectations:
+  - expect:
+      status: 200
+      json:
+        email: store.new_user.body.email
 ```
 
-## Using Factories
-
-Generate test objects using FactoryBot through the `factories` namespace:
-
-```yaml
-create_post:
-  variables:
-    user: factories.user
-    category: factories.category
-  body:
-    title: faker.lorem.sentence
-    content: faker.lorem.paragraphs
-    user_id: variables.user.id
-    category_id: variables.category.id
-```
+See [Context System](Context-System.md#the-store-system) for more details.
 
 ## Variable Scope
 
@@ -120,3 +178,5 @@ create_user:
     expect:
       status: 422
 ```
+
+See [Context System](Context-System.md#variables-system) for more details.
