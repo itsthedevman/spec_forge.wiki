@@ -24,27 +24,41 @@
 * [Debugging Basics](Running-Tests#debugging-tests)
 * [Advanced Debugging](How-Tests-Work#debugging-tests)
 
+## Context System
+* [Overview](Context-System#introduction)
+* [Global Variables](Context-System#global-variables)
+* [Variables System](Context-System#variables-system)
+* [Store System](Context-System#the-store-system)
+
+## Callbacks
+* [Lifecycle Hooks](Callbacks#lifecycle-hooks)
+* [Registration](Callbacks#registering-callbacks)
+* [Using in YAML](Callbacks#using-callbacks-in-yaml)
+* [Examples](Callbacks#example-use-cases)
+
 ## Dynamic Features
 * [Using Faker](Dynamic-Features#using-faker)
 * [Using Factories](Dynamic-Features#using-factories)
-* [Variables](Dynamic-Features#variables)
+* [Variables](Dynamic-Features#variables-system)
 * [Transformations](Dynamic-Features#transformations)
-
-## Factory Support
-* [Using Factories](Factory-Support#using-factories)
-* [YAML Factories](Factory-Support#yaml-factory-definitions)
-* [Factory Lists](Factory-Lists)
 
 ## RSpec Matchers
 * [Basic Matchers](RSpec-Matchers#basic-matchers)
 * ["be" Namespace](RSpec-Matchers#be-namespace)
 * ["kind_of" Namespace](RSpec-Matchers#kind_of-namespace)
 * ["matcher" Namespace](RSpec-Matchers#matcher-namespace)
+* [Advanced Matchers](Advanced-Matchers)
+
+## Factory Support
+* [Using Factories](Factory-Support#using-factories)
+* [YAML Factories](Factory-Support#yaml-factory-definitions)
+* [Factory Lists](Factory-Lists)
 
 ## Configuration
 * [Basic Configuration](Configuration#basic-configuration)
 * [Configuration Levels](Configuration#configuration-levels)
 * [Debug Options](Configuration#debug-configuration)
+* [Callback Configuration](Configuration#callback-registration)
 
 ## Advanced & Contributing
 * [How Tests Work](How-Tests-Work#the-conversion-process)
