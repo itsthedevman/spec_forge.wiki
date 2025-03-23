@@ -1,3 +1,5 @@
+# Configuration
+
 SpecForge offers flexible configuration options at multiple levels, allowing you to customize behavior globally or for specific tests.
 
 ## Basic Configuration
@@ -9,7 +11,7 @@ SpecForge.configure do |config|
   # Base URL for all requests
   config.base_url = "http://localhost:3000"
 
-  # Default headers sent with every request
+  # Optional: Default headers sent with every request
   config.headers = {
     "Authorization" => "Bearer #{ENV.fetch("API_TOKEN", "")}",
     "Accept" => "application/json"
@@ -77,6 +79,36 @@ SpecForge.configure do |config|
 end
 ```
 
+## Callback Registration
+
+Configure callbacks for the test lifecycle:
+
+```ruby
+SpecForge.configure do |config|
+  # Register a callback for database setup
+  config.register_callback(:prepare_database) do |context|
+    DatabaseCleaner.strategy = :transaction
+    DatabaseCleaner.start
+  end
+
+  # Register a callback for database cleanup
+  config.register_callback(:cleanup_database) do |context|
+    DatabaseCleaner.clean
+  end
+
+  # These are all equivalent
+  config.define_callback(:log_request) { |context| puts "REQUEST: #{context.request.url}" }
+  config.callback(:log_response) { |context| puts "RESPONSE: #{context.response.status}" }
+end
+
+# You can also register callbacks directly on the module
+SpecForge.register_callback(:global_callback) do |context|
+  # Your callback code here
+end
+```
+
+For more details, see the [Callbacks](Callbacks) documentation.
+
 ## Debug Configuration
 
 Configure debugging behavior:
@@ -104,18 +136,18 @@ get_users:
 
 ## Test Framework Configuration
 
-Access RSpec's configuration through the `specs` attribute:
+Access RSpec's configuration through the `rspec` (aliased `specs`) attribute:
 
 ```ruby
 SpecForge.configure do |config|
   # Setup before all tests
-  config.specs.before(:suite) do
+  config.rspec.before(:suite) do
     DatabaseCleaner.strategy = :truncation
     DatabaseCleaner.clean_with(:truncation)
   end
 
   # Wrap each test
-  config.specs.around do |example|
+  config.rspec.around do |example|
     DatabaseCleaner.cleaning do
       example.run
     end
