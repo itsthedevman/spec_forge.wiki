@@ -1,8 +1,10 @@
-SpecForge leverages RSpec's powerful matchers to validate responses. These matchers provide flexibility in testing while maintaining readability.
+# RSpec Matchers
+
+SpecForge leverages RSpec's powerful matchers to validate responses, making it easy to write flexible yet precise tests.
 
 ## Basic Matchers
 
-The simplest form of matching is exact matching:
+The simplest form of matching is exact value comparison:
 
 ```yaml
 expect:
@@ -14,16 +16,14 @@ expect:
 
 ## Regular Expression Matching
 
-For string values, you can use regular expressions directly:
+Match string values using regular expressions:
 
 ```yaml
 expect:
   json:
     email: /@/                    # Matches any string containing @
-    slug: /^[a-z0-9-]+$/          # Matches slugs with lowercase letters, numbers, and hyphens
-    description: /hello world/i   # Case-insensitive match using 'i' flag
-    text_block: /^hello\s+\w+/m   # Multi-line match using 'm' flag
-    mixed: /complex pattern/imx   # Multiple flags: case-insensitive, multi-line, extended mode
+    slug: /^[a-z0-9-]+$/          # Matches specific pattern
+    description: /hello world/i   # Case-insensitive with 'i' flag
 ```
 
 ## "be" Namespace
@@ -38,7 +38,6 @@ expect:
     deleted: be.false
     description: be.nil
     tags: be.empty
-    email: be.present
 
     # Comparisons
     price:
@@ -49,15 +48,11 @@ expect:
       be.between:
       - 1
       - 5
-
-    # Dynamic predicate methods
-    published: be.published
-    admin: be.admin
 ```
 
 ## "kind_of" Namespace
 
-The `kind_of` namespace validates the type of values:
+Validate the type of values:
 
 ```yaml
 expect:
@@ -70,74 +65,52 @@ expect:
 
 ## "matcher" Namespace
 
-The `matcher` namespace provides access to more advanced RSpec matchers:
+Access more advanced RSpec matchers:
 
 ```yaml
 expect:
   json:
+    # Collection content
     tags:
-      matcher.include:
-      - featured
-      - published
+      matcher.include: "featured"
 
+    # Hash keys
     config:
-      matcher.have_key: api_version
+      matcher.have_key: "version"
 
+    # Size checking
     items:
-      matcher.have_attributes:
-        size: 3
-        empty: false
+      matcher.have_size: 5
+
+    # Compound matching
+    email:
+      matcher.and:
+      - kind_of.string
+      - /@/
 ```
 
-For strict hash matching:
+For more details on advanced matchers like `matcher.and`, `have_size`, and matching behavior details, see [Advanced Matchers](Advanced-Matchers).
+
+## Common Testing Patterns
+
+Here are some common patterns for testing different API responses:
 
 ```yaml
-json:
-  user:
-    matcher.match:
-      id: 1
-      name: "John"
-      role: "admin"
-    # This will fail if the response contains any additional keys
+# User object validation
+user:
+  id: kind_of.integer
+  name: kind_of.string
+  email: /@/
+  roles:
+    matcher.include: "user"
+
+# Error response validation
+error:
+  code: "invalid_input"
+  message: kind_of.string
+
+# Collection validation
+items:
+  matcher.have_size:
+    be.greater_than: 0
 ```
-
-## Combined Matchers
-
-You can combine matchers for complex validations:
-
-```yaml
-expect:
-  json:
-    # All items in the array should be strings
-    tags:
-      matcher.all:
-        kind_of.string
-
-    # All items should match a pattern
-    codes:
-      matcher.all: /^[A-Z]{3}\d{3}$/
-
-    # Match a specific structure with type checking
-    user:
-      id: kind_of.integer
-      roles:
-        matcher.include:
-        - admin
-      settings:
-        notifications:
-          email: be.true
-          push: be.false
-```
-
-## Custom Matchers
-
-If you have custom RSpec matchers registered, you can use them in SpecForge:
-
-```yaml
-expect:
-  json:
-    date: be.valid_date
-    phone: be.valid_phone_number
-```
-
-These matchers must be registered in your test environment for SpecForge to use them.
