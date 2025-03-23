@@ -242,4 +242,4 @@ SpecForge.configure do |config|
 end
 ```
 
-With this approach, you can implement sophisticated test flows that maintain state between requests without needing to explicitly use `store_as` in your YAML specs.
+With this approach, you can implement complex test flows that maintain state between requests without needing to explicitly use `store_as` in your YAML specs.

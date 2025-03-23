@@ -5,14 +5,22 @@ Welcome to the SpecForge wiki! This serves as the central location for in-depth 
 SpecForge lets you write API tests in YAML that read like documentation. Under the hood, you get all the power of RSpec's matchers, Faker's data generation, and FactoryBot's test objects without writing Ruby code.
 
 ```yaml
-user_profile:
-  path: /users/1
+show_user:
+  path: /users/{id}
+  variables:
+    expected_status: 200
+    user_id: 1
+  query:
+    id: variables.user_id
   expectations:
   - expect:
-      status: 200
+      status: variables.expected_status
       json:
         name: kind_of.string
-        email: /@/
+        email:
+          matcher.and:
+          - kind_of.string
+          - /@/
 ```
 
 That's a complete test. No Ruby code, no configuration files, no HTTP client setup - just a clear description of what you're testing.
@@ -21,11 +29,11 @@ That's a complete test. No Ruby code, no configuration files, no HTTP client set
 
 SpecForge shines when you need:
 
-1. **Living Documentation**: Tests serve as clear, maintainable documentation of your API's expected behavior.
-2. **Power Without Complexity**: Get the benefits of Ruby-based tests (dynamic data, factories, matchers) without writing Ruby code.
-3. **Quick Setup**: Start testing APIs without configuring HTTP clients or writing boilerplate code.
-4. **Gradual Adoption**: Use alongside your existing test suite. Keep complex tests in RSpec while making simple API tests more accessible.
-5. **Accessible API Testing**: Non-developers can write and maintain tests without Ruby knowledge. The YAML syntax reads like documentation.
+1. **Living Documentation**: Your tests should serve as clear, readable documentation of your API's behavior.
+2. **Reduce Boilerplate**: Write tests without repetitive setup code and HTTP configuration.
+3. **Quick Setup**: Start testing APIs in minutes instead of spending hours on test infrastructure.
+4. **Gradual Adoption**: Use alongside your existing test suite, introducing it incrementally where it makes sense.
+5. **Developer & QA Collaboration**: Create a testing format that everyone can understand and maintain, regardless of Ruby expertise.
 
 ## Quick Navigation
 
@@ -36,6 +44,8 @@ SpecForge shines when you need:
 - [Dynamic Features](Dynamic-Features)
 - [Factory Support](Factory-Support)
 - [RSpec Matchers](RSpec-Matchers)
+- [Context System](Context-System)
+- [Callbacks](Callbacks)
 - [How Tests Work](How-Tests-Work)
 - [Contributing](Contributing)
 

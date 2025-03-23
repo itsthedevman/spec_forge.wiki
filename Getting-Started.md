@@ -132,3 +132,16 @@ Now that you have a basic understanding of SpecForge, explore these topics:
 - [Writing Tests](Writing-Tests) - Learn the test structure
 - [Factory Support](Factory-Support) - Working with test data
 - [Dynamic Features](Dynamic-Features) - Variables, transformations, and more
+- [Context System](Context-System) - Share state between tests using global variables and the store system
+- [Callbacks](Callbacks) - Hook into the test lifecycle with custom Ruby code
+
+## Advanced Features
+
+SpecForge includes powerful features for building sophisticated test suites:
+
+- **Context System** - Manage test state with global variables and a store system for sharing data between tests
+- **Callbacks** - Run custom code at specific points in the test lifecycle
+- **Compound Matchers** - Combine multiple validations with `matcher.and`
+- **Advanced Matching** - Validate response structure with specialized matchers like `have_size`
+
+These advanced features give you the flexibility to test complex API behaviors while maintaining the clean, declarative YAML syntax that makes SpecForge special.
