@@ -66,8 +66,10 @@ Understanding the project structure will help you contribute more effectively:
 │   ├── spec_forge/          # Main functionality
 │   │   ├── attribute/       # Attribute handling and types
 │   │   ├── cli/             # Command-line interface
+│   │   ├── context/         # Context system components
 │   │   ├── http/            # HTTP client
 │   │   ├── normalizer/      # YAML normalization
+│   │   ├── runner/          # Test execution
 │   │   └── spec/            # Spec handling
 │   ├── templates/           # Code generation templates
 │   └── spec_forge.rb        # Main entry point
@@ -126,54 +128,6 @@ If you have questions about contributing, feel free to:
 - Open an issue on GitHub
 - Reach out to the maintainer: [bryan@itsthedevman.com](mailto:bryan@itsthedevman.com)
 
-## Current Roadmap
+## Future Development
 
-If you're looking for ways to contribute, check the project's current roadmap in no particular order:
-
-- [ ] Negated matcher: `matcher.not`
-- [ ] Compound matcher: `matcher.and`
-- [ ] Size matcher: `matcher.size`
-- [ ] Map transform: `transform.map`
-- [ ] XML/HTML response handling
-- [ ] OpenAPI generation from tests
-- [x] ~~`create_list/build_list` factory strategies~~ (Released in v0.5.0)
-- [x] ~~Array support for `json` expectations~~ (Released in v0.5.0)
-- [x] ~~Support for running individual specs~~ (Released in v0.4.0)
-- [x] ~~Improved error reporting~~ (Released in v0.4.0)
-
-Have a feature request? Open an issue on GitHub!
-
-## Future Exploration:
-
-These are ideas that could enhance SpecForge in meaningful ways but require further exploration before implementation. They're documented here for future consideration rather than immediate development.
-
-### Matcher Pipeline System
-
-#### Background
-The current matcher system converts YAML structures into RSpec matchers through a recursive conversion process. While functional, this approach can sometimes produce confusing error messages when complex validations fail, making debugging challenging.
-
-#### Proposed
-Transform the matcher architecture into a "pipeline" system where each validation step is executed independently:
-
-- Each matcher would generate a discrete validation step (lambda/proc)
-- Steps would be executed in sequence with clear boundaries
-- Failures would indicate precisely which step failed and why
-- Compound operations (like `matcher.and`) would become sequences of validation steps
-
-#### Benefits
-- More intuitive error messages pinpointing exact validation failures
-- Easier implementation of compound matchers (and, or, not)
-- More accessible debugging by isolating individual validation steps
-- Potentially more flexible system for advanced validation scenarios
-
-#### Implementation Strategy
-1. Create experimental implementation for a single matcher type (e.g., `matcher.and`)
-2. Compare error reporting quality with the current system
-3. Assess development effort vs. user experience improvement
-
-#### Priority
-Medium-Low: Current system is functional - this represents potential UX improvement
-
-#### Considerations
-- Existing matchers would need adaptation to the new pipeline approach
-- Check hash keys individually could provide better errors, but would increase the number of validation steps
+For the latest development priorities and feature ideas, check out our [Roadmap board](https://tree.taiga.io/project/itsthedevman-specforge-roadmap/kanban). Have a feature request? Open an issue on GitHub!
