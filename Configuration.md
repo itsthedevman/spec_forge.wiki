@@ -111,28 +111,27 @@ For more details, see the [Callbacks](Callbacks) documentation.
 
 ## Debug Configuration
 
-Configure debugging behavior:
+SpecForge provides flexible debugging capabilities that can be configured in your `forge_helper.rb`:
 
 ```ruby
 SpecForge.configure do |config|
   # Custom debug handler (defaults to printing state overview)
   config.on_debug { binding.pry }  # Requires 'pry' gem
+
+  # Alternatively, use a more complex debug handler
+  config.on_debug do
+    puts "Request URL: #{request.url}"
+    puts "Response status: #{response.status}"
+
+    if response.status >= 400
+      # Only start interactive debugging for error responses
+      binding.pry
+    end
+  end
 end
 ```
 
-Enable debugging at the spec or expectation level:
-
-```yaml
-get_users:
-  debug: true  # Debug all expectations in this spec
-  path: /users
-  expectations:
-  - expect:
-      status: 200
-  - debug: true  # Debug just this expectation
-    expect:
-      status: 404
-```
+For comprehensive information about debugging capabilities, available variables, and common debugging scenarios, see the [Debugging Guide](Debugging.md).
 
 ## Test Framework Configuration
 

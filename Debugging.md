@@ -62,11 +62,13 @@ When debugging is triggered, you're dropped into a rich environment with access 
 ### Available Variables
 
 **Test Structure**
-- `forge` - The current Forge object being tested
-- `spec` - The current Spec object
-- `expectation` - Current Expectation object being run
-- `example_group` - Current RSpec example group (the describe block)
-- `example` - Current RSpec example (the it block)
+- `forge` - The current Forge object being tested (represents the YAML file)
+- `spec` - The current Spec object (represents a top-level test like "create_user")
+- `expectation` - Current Expectation object (represents a single test case within a spec)
+- `example_group` - Current RSpec example group (the describe block in the generated RSpec code)
+- `example` - Current RSpec example (the it block in the generated RSpec code)
+
+These objects are SpecForge's internal representations of your YAML test structure. You can inspect them to see exactly how your test was interpreted and what data is available.
 
 **HTTP Details**
 - `http_client` - The HTTP client instance
@@ -81,9 +83,10 @@ When debugging is triggered, you're dropped into a rich environment with access 
 - `match_json` - RSpec matcher used to test response body
 
 **Context Management**
-- `variables` - Current variables in scope
+- `variables` - Current variables in scope (already resolved to their actual values)
 - `global` - Global context shared across tests
 - `store` - Stored data from previous test runs
+- `config` - Access to SpecForge's configuration
 
 **Convenience Methods**
 - `self` - Calling this returns a pretty-printed JSON overview of the context
@@ -151,27 +154,53 @@ For compound matchers (like `matcher.and`):
 
 ```ruby
 if match_json.respond_to?(:matchers)
-  match_json.matchers.each_with_index do |matcher, index|
-    puts "Matcher #{index + 1}: #{matcher.description}"
+  match_json.matchers.each_with_index do |m, i|
+    puts "Matcher #{i+1}: #{m.description}"
   end
 end
 ```
 
 ### Tracing Variable Resolution
 
-If a variable isn't resolving as expected, trace its resolution path:
+If a variable isn't resolving as expected, you can examine the raw variable definitions:
 
 ```ruby
-# For variable-related attributes
-if expectation.respond_to?(:variables)
-  variable_name = "user_id"  # Replace with your variable
-  var = expectation.variables[variable_name]
+# Look at the currently available variables
+puts "CURRENT VARIABLES:"
+puts SpecForge.context.variables.inspect # Available as `variables` method in debug
 
-  puts "Variable definition: #{var.inspect}"
-  puts "Variable source: #{var.source}" if var.respond_to?(:source)
-  puts "Variable value: #{var.resolved}"
-end
+# Get the raw spec level variables
+raw_base_variables = SpecForge.context.variables.base
+
+# See the base variables (spec level)
+puts "BASE VARIABLES:"
+puts raw_spec_variables.inspect
+
+# Get the raw expectation level variables (by expectation)
+raw_overlay_variables = SpecForge.context.variables.overlay
+
+# See the overlay variables (expectation level)
+puts "OVERLAY VARIABLES:"
+puts raw_overlay_variables.inspect
 ```
+
+This helps you see both the original variable definitions and how they've been resolved in the current context.
+
+## Understanding Resolved Values
+
+Throughout SpecForge, you'll see references to `resolved` and methods like `value.resolved`, `request.body.resolved`, etc. Here's what these mean:
+
+- **Resolved**: A fully evaluated value with all dynamic elements processed
+- **Unresolved**: The raw structure with dynamic attributes still in their object form
+
+For example, if you have a variable definition like `name: faker.name.name`, the:
+- **Unresolved value** is the `Attribute::Faker` object
+- **Resolved value** is the actual generated name like "Jane Doe"
+
+When debugging, it's helpful to understand both forms:
+- Looking at resolved values shows you what's actually being used in the test
+- Looking at unresolved structures shows you how things are defined and can help diagnose issues
+
 
 ### Testing Alternative Values
 
@@ -247,60 +276,6 @@ json:
         email: /@/
 ```
 
-### Example 3: Variable Resolution Problem
-
-```yaml
-# Test that's failing
-update_user:
-  variables:
-    user: factories.user
-  path: /users/{id}
-  method: PATCH
-  query:
-    id: variables.user.id
-  body:
-    name: "Updated Name"
-  debug: true
-  expectations:
-  - expect:
-      status: 200
-```
-
-During debugging, you might discover:
-```
-Error: Cannot invoke "id" on nil
-```
-
-Solution: The factory creation may have failed. Check for factory errors or ensure the factory is properly defined.
-
-## Console Debugging vs. Interactive Debugging
-
-SpecForge supports both console output and interactive debugging:
-
-### Console Debugging
-Good for quick checks without interrupting the test flow:
-
-```ruby
-SpecForge.configure do |config|
-  config.on_debug do
-    puts "REQUEST: #{request.url}"
-    puts "RESPONSE: #{response.status}"
-    puts "BODY: #{response.body.inspect}"
-  end
-end
-```
-
-### Interactive Debugging
-Good for complex issues where you need to explore or try different things:
-
-```ruby
-SpecForge.configure do |config|
-  config.on_debug { binding.pry }  # Requires 'pry' gem
-  # Or
-  config.on_debug { binding.irb }  # Uses standard IRB
-end
-```
-
 ## Debugging in CI Environments
 
 For CI environments, you can set up special debugging:
@@ -309,8 +284,8 @@ For CI environments, you can set up special debugging:
 SpecForge.configure do |config|
   if ENV["CI"] == "true"
     # In CI, log detailed information instead of breaking
-    config.on_debug do |context|
-      detailed_log = {
+    config.on_debug do
+      detailed_info = {
         url: request.url,
         method: request.http_verb,
         headers: request.headers.resolved,
@@ -319,8 +294,9 @@ SpecForge.configure do |config|
         response_body: response.body
       }
 
-      # Save to a debug log file
-      File.write("debug_log.json", JSON.pretty_generate(detailed_log))
+      # Print to standard output for CI logs
+      puts "DEBUGGING INFO:"
+      puts JSON.pretty_generate(detailed_info)
     end
   else
     # In development, use interactive debugging

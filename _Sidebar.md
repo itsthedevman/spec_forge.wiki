@@ -21,8 +21,10 @@
 * [Specific Tests](Running-Tests#targeting-specific-specs)
 
 ## Debugging
-* [Debugging Basics](Running-Tests#debugging-tests)
-* [Advanced Debugging](How-Tests-Work#debugging-tests)
+* [Debug Flags](Debugging#debug-flags)
+* [Debug Environment](Debugging#the-debug-environment)
+* [Common Scenarios](Debugging#common-debugging-scenarios)
+* [Advanced Techniques](Debugging#advanced-debugging-techniques)
 
 ## Context System
 * [Overview](Context-System#introduction)

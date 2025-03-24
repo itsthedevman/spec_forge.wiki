@@ -1,3 +1,5 @@
+# Running Tests
+
 As your test suite grows, you'll want more control over which tests to run. SpecForge provides several ways to target specific tests.
 
 ## Running All Tests
@@ -67,16 +69,15 @@ spec_forge users:destroy_user:'DELETE /users/:id'
 
 ## Debugging Tests
 
-To pause test execution for debugging:
+SpecForge includes powerful debugging capabilities to help diagnose test failures:
 
 ```yaml
 get_users:
-  debug: true  # Debug all expectations in this spec
+  debug: true  # Enable debugging for all expectations in this spec
   path: /users
   expectations:
-  - debug: true  # Debug just this expectation
-    expect:
-      status: 404
+  - expect:
+      status: 200
 ```
 
-See the [How Tests Work](How-Tests-Work.md#debugging-tests) section for more details.
+For comprehensive information about debugging including available variables, common scenarios, and advanced techniques, see the [Debugging Guide](Debugging.md).
