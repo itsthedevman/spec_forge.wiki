@@ -220,7 +220,7 @@ end
 - **Document your callbacks**: Add comments explaining what each callback does
 - **Avoid side effects**: Be careful not to change state that affects other tests
 
-## Using Store with Callbacks
+<!-- ## Using Store with Callbacks
 
 Callbacks can interact with SpecForge's store system to save data between tests:
 
@@ -242,4 +242,4 @@ SpecForge.configure do |config|
 end
 ```
 
-With this approach, you can implement complex test flows that maintain state between requests without needing to explicitly use `store_as` in your YAML specs.
+With this approach, you can implement complex test flows that maintain state between requests without needing to explicitly use `store_as` in your YAML specs. -->
