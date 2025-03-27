@@ -1,10 +1,7 @@
-# SpecForge
-
-## Introduction
-* [Home](Home)
-* [What is SpecForge?](Home#what-is-specforge)
+# [SpecForge](Home)
 
 ## [Getting Started](Getting-Started)
+* [What is SpecForge?](Home)
 * [Installation](Getting-Started#installation)
 * [Initial Setup](Getting-Started#initial-setup)
 * [Basic Configuration](Getting-Started#basic-configuration)
