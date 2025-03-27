@@ -88,7 +88,7 @@ get_user:
   debug: true  # Debug all expectations in this spec
 ```
 
-For detailed information about debugging techniques, available variables, and common troubleshooting scenarios, see the [Debugging Guide](Debugging.md).
+For detailed information about debugging techniques, available variables, and common troubleshooting scenarios, see the [Debugging Guide](Debugging).
 
 ## Error Handling
 

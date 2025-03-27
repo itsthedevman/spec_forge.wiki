@@ -131,7 +131,7 @@ SpecForge.configure do |config|
 end
 ```
 
-For comprehensive information about debugging capabilities, available variables, and common debugging scenarios, see the [Debugging Guide](Debugging.md).
+For comprehensive information about debugging capabilities, available variables, and common debugging scenarios, see the [Debugging Guide](Debugging).
 
 ## Test Framework Configuration
 

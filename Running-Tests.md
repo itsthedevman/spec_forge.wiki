@@ -80,4 +80,4 @@ get_users:
       status: 200
 ```
 
-For comprehensive information about debugging including available variables, common scenarios, and advanced techniques, see the [Debugging Guide](Debugging.md).
+For comprehensive information about debugging including available variables, common scenarios, and advanced techniques, see the [Debugging Guide](Debugging).
