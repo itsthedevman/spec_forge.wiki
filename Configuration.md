@@ -1,5 +1,3 @@
-# Configuration
-
 SpecForge offers flexible configuration options at multiple levels, allowing you to customize behavior globally or for specific tests.
 
 ## Basic Configuration

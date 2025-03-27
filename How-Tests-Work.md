@@ -1,5 +1,3 @@
-# How Tests Work: Behind the Scenes
-
 This document explains the technical mechanics of how SpecForge converts your YAML tests into executable RSpec tests.
 
 ## The Conversion Process

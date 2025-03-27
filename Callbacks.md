@@ -1,5 +1,3 @@
-# Callbacks
-
 SpecForge's callback system lets you hook into the test lifecycle to run custom code at specific points during test execution. This enables powerful integrations with your application and test environment.
 
 ## Introduction

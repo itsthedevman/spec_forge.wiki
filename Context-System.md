@@ -1,5 +1,3 @@
-# Context System
-
 SpecForge's context system provides a powerful way to share state between tests and manage test data. It consists of three main components:
 
 1. **Global Variables** - File-level shared variables accessible across all specs

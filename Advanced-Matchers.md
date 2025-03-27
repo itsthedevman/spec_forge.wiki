@@ -1,5 +1,3 @@
-# Advanced Matchers
-
 SpecForge provides powerful matcher capabilities beyond basic equality checks. These advanced matchers allow for more flexible and precise testing of API responses.
 
 ## Compound Matchers

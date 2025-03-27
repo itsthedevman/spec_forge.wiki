@@ -1,5 +1,3 @@
-# Debugging Guide
-
 This guide provides comprehensive information about debugging techniques in SpecForge to help you troubleshoot test failures and understand what's happening under the hood.
 
 ## Debug Flags
