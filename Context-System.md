@@ -2,7 +2,7 @@ SpecForge's context system provides a powerful way to share state between tests 
 
 1. **Global Variables** - File-level shared variables accessible across all specs
 2. **Variables System** - Spec and expectation level variables with precedence rules
-3. **Store** - A mechanism for saving and retrieving test results between expectations
+3. **Store** - A mechanism for saving and retrieving test results and custom data between expectations
 
 ## Global Variables
 
@@ -81,13 +81,14 @@ In this example:
 
 ## The Store System
 
-The store system allows you to save test data and reference it in subsequent tests. It captures the complete test state, including requests, responses, and variables. This is incredibly useful for:
+The store system allows you to save test data and reference it in subsequent tests. It captures test state including requests, responses, variables, and custom data. This is incredibly useful for:
 
 - Testing workflows that span multiple requests
 - Using IDs or tokens from previous responses
+- Storing custom configuration and metadata
 - Validating that data from one endpoint matches data from another
 
-### Storing Test Data
+### Storing API Response Data
 
 Use the `store_as` directive to save a response:
 
@@ -105,7 +106,7 @@ create_user:
       status: 201
 ```
 
-### Accessing Stored Data
+### Accessing Stored Response Data
 
 Reference stored data using the `store.` prefix:
 
@@ -124,6 +125,54 @@ get_user:
         email: store.new_user.body.email
 ```
 
+### Storing Custom Data via Callbacks
+
+Beyond API responses, you can store custom configuration, test metadata, or any other data you need via callbacks:
+
+```ruby
+# In your forge_helper.rb
+SpecForge.configure do |config|
+  config.register_callback(:setup_test_config) do |context|
+    # Store custom configuration data
+    SpecForge.context.store.set(
+      "test_config",
+      api_version: "v2.1",
+      environment: "staging",
+      feature_flags: {
+        advanced_search: true,
+        beta_ui: false
+      }
+    )
+
+    # Store test metadata
+    SpecForge.context.store.set(
+      "test_metadata",
+      suite_id: SecureRandom.uuid,
+      started_at: Time.current
+    )
+  end
+end
+```
+
+Then reference this custom data in your tests:
+
+```yaml
+global:
+  callbacks:
+  - before_file: setup_test_config
+
+get_search_results:
+  path: "/search"
+  headers:
+    X-API-Version: store.test_config.api_version
+    X-Suite-ID: store.test_metadata.suite_id
+  query:
+    advanced: store.test_config.feature_flags.advanced_search
+  expectations:
+  - expect:
+      status: 200
+```
+
 ### Store Scopes
 
 SpecForge supports two store scopes:
@@ -137,6 +186,16 @@ SpecForge supports two store scopes:
    ```yaml
    store_as: spec.temp_data  # Only available within this spec
    ```
+
+Custom data stored via callbacks also supports scoping:
+
+```ruby
+# File scope (default)
+SpecForge.context.store.set("global_config", api_version: "v2")
+
+# Spec scope (cleared between specs)
+SpecForge.context.store.set("temp_data", scope: :spec, session_id: "abc123")
+```
 
 Spec-scoped data is automatically cleared between specs to prevent unintended data leakage.
 
@@ -158,9 +217,11 @@ When you use `store_as`, the following data is saved:
 - **Test context**:
   - `store.id.variables` - Variables available during the test
 
-## Practical Example: Authentication Flow
+For custom data, you can store any structure you need - the store will accept any data and make it accessible via dot notation.
 
-Here's a complete example showing how the context system works in a typical authentication flow:
+## Practical Example: Authentication Flow with Custom Configuration
+
+Here's a complete example showing how the context system works in a typical authentication flow with custom configuration:
 
 ```yaml
 global:
@@ -168,11 +229,16 @@ global:
     credentials:
       email: "user@example.com"
       password: "password123"
+  callbacks:
+  - before_file: setup_test_environment
 
 # Login and get token
 login:
   path: "/auth/login"
   method: post
+  headers:
+    X-API-Version: store.app_config.api_version
+    X-Environment: store.app_config.environment
   body: global.variables.credentials
   store_as: auth
   expectations:
@@ -191,43 +257,52 @@ get_profile:
       transform.join:
       - "Bearer "
       - store.auth.body.token
+    X-API-Version: store.app_config.api_version
   expectations:
   - expect:
       status: 200
       json:
         email: global.variables.credentials.email
 
-# Logout and verify token is invalidated
-logout:
-  path: "/auth/logout"
-  method: post
+# Verify feature flags affect behavior
+test_features:
+  path: "/dashboard"
   headers:
     Authorization:
       transform.join:
       - "Bearer "
       - store.auth.body.token
-  store_as: logout_result
+  query:
+    beta_features: store.app_config.feature_flags.beta_dashboard
   expectations:
   - expect:
       status: 200
+```
 
-# Verify the token no longer works
-verify_token_invalid:
-  path: "/profile"
-  headers:
-    Authorization:
-      transform.join:
-      - "Bearer "
-      - store.auth.body.token
-  expectations:
-  - expect:
-      status: 401
+With the corresponding callback:
+
+```ruby
+SpecForge.configure do |config|
+  config.register_callback(:setup_test_environment) do |context|
+    SpecForge.context.store.set(
+      "app_config",
+      api_version: "v2.1",
+      environment: "test",
+      feature_flags: {
+        beta_dashboard: true,
+        advanced_search: false
+      }
+    )
+  end
+end
 ```
 
 This example demonstrates all three components of the context system working together:
 1. Global variables for credentials
 2. Variable overlay for different expectations
-3. Store functionality to capture and reuse tokens
+3. Store functionality to capture API responses AND custom configuration
+
+> **💡 Did you know?** The store system is incredibly flexible! You can store complex nested data structures, computed values, or even the results of external API calls. Some advanced use cases include storing database IDs from test fixtures, caching expensive computations between tests, or maintaining state for multi-step workflows that span dozens of requests. The store accepts any data structure - from simple strings to deeply nested hashes with arrays and custom objects!
 
 ## Using the Context System with Callbacks
 
@@ -238,6 +313,14 @@ SpecForge.configure do |config|
   config.define_callback :after_login do |context|
     # Access stored data in the callback
     token = SpecForge.context.store["auth"].body["token"]
+
+    # Store additional computed data
+    SpecForge.context.store.set(
+      "session_info",
+      token_expires_at: 1.hour.from_now,
+      user_permissions: ["read", "write"]
+    )
+
     puts "Successfully logged in with token: #{token}"
   end
 end

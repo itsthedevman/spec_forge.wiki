@@ -7,6 +7,7 @@ Callbacks are custom Ruby blocks that you register with SpecForge and then refer
 - Set up test prerequisites (database state, fixtures, etc.)
 - Clean up after tests complete
 - Log test progress and results
+- Store custom configuration and test data
 - Or whatever your heart desires
 
 ## Registering Callbacks
@@ -131,6 +132,87 @@ SpecForge.configure do |config|
 end
 ```
 
+### Custom Test Data and Configuration
+
+```ruby
+SpecForge.configure do |config|
+  config.register_callback(:setup_test_environment) do |context|
+    # Store test configuration that your tests can reference
+    SpecForge.context.store.set(
+      "app_config",
+      api_version: "v2.1",
+      base_url: "https://staging-api.example.com",
+      timeout_seconds: 30,
+      feature_flags: {
+        advanced_search: true,
+        beta_ui: context.file_name.include?("beta"),  # Conditional features!
+        admin_panel: context.file_name == "admin_tests"
+      }
+    )
+
+    # Store test metadata and computed values
+    SpecForge.context.store.set(
+      "test_metadata",
+      suite_id: SecureRandom.uuid,
+      started_at: Time.current,
+      environment: ENV.fetch("TEST_ENV", "local"),
+      git_commit: `git rev-parse HEAD`.strip
+    )
+
+    # Store test user IDs (perhaps from seeded data)
+    SpecForge.context.store.set(
+      "test_users",
+      admin_id: find_or_create_admin_user.id,
+      regular_id: find_or_create_regular_user.id
+    )
+  end
+
+  private
+
+  def find_or_create_admin_user
+    User.find_or_create_by(email: "admin@test.example") do |user|
+      user.name = "Test Admin"
+      user.role = "admin"
+    end
+  end
+
+  def find_or_create_regular_user
+    User.find_or_create_by(email: "user@test.example") do |user|
+      user.name = "Test User"
+      user.role = "user"
+    end
+  end
+end
+```
+
+Then in your YAML tests, you can reference this custom data:
+
+```yaml
+global:
+  callbacks:
+  - before_file: setup_test_environment
+
+get_user_profile:
+  path: "/users/{id}"
+  query:
+    id: store.test_users.admin_id
+  headers:
+    X-API-Version: store.app_config.api_version
+    X-Suite-ID: store.test_metadata.suite_id
+  expectations:
+  - expect:
+      status: 200
+
+test_admin_features:
+  path: "/admin/dashboard"
+  query:
+    beta_features: store.app_config.feature_flags.admin_panel
+  expectations:
+  - name: "Admin dashboard loads with correct features"
+    expect:
+      status: 200
+```
+
 ### Custom Authentication
 
 ```ruby
@@ -141,26 +223,6 @@ SpecForge.configure do |config|
       # Get a token from our auth service
       token = AuthService.get_token
       context.request.headers["Authorization"] = "Bearer #{token}"
-    end
-  end
-end
-```
-
-### Generating Test Data
-
-```ruby
-SpecForge.configure do |config|
-  config.register_callback(:seed_test_data) do |context|
-    # Create records needed for all tests in this file
-    case context.file_name
-    when "users"
-      # Create some test users
-      admin = FactoryBot.create(:user, role: "admin")
-      guest = FactoryBot.create(:user, role: "guest")
-
-      # Store IDs in global context for tests to use
-      SpecForge.context.global.variables[:admin_id] = admin.id
-      SpecForge.context.global.variables[:guest_id] = guest.id
     end
   end
 end
@@ -217,27 +279,33 @@ end
 - **Use the appropriate scope**: Choose the right lifecycle hook based on when your code needs to run
 - **Document your callbacks**: Add comments explaining what each callback does
 - **Avoid side effects**: Be careful not to change state that affects other tests
+- **Store scope wisely**: Use file scope for data needed across specs, spec scope for temporary data
 
-<!-- ## Using Store with Callbacks
+## Advanced: Accessing the Store in Callbacks
 
-Callbacks can interact with SpecForge's store system to save data between tests:
+The store system is fully accessible within callbacks, making it perfect for setting up shared test data:
 
 ```ruby
 SpecForge.configure do |config|
-  config.register_callback(:save_auth_token) do |context|
-    # After a successful login
+  config.register_callback(:after_auth_success) do |context|
+    # Only run this logic after successful login
     if context.expectation_name.include?("login") && context.response.status == 200
       token = context.response.body["token"]
+      user_id = context.response.body["user"]["id"]
 
-      # Store custom data directly in the store
-      SpecForge.context.store.set("auth_token", {
-        token: token,
-        created_at: Time.now,
-        user_id: context.response.body["user_id"]
-      })
+      # Store authentication data for subsequent tests
+      SpecForge.context.store.set(
+        "current_session",
+        scope: :file,  # Available to all specs in this file
+        auth_token: token,
+        user_id: user_id,
+        logged_in_at: Time.current
+      )
+
+      puts "Stored session data for user #{user_id}"
     end
   end
 end
 ```
 
-With this approach, you can implement complex test flows that maintain state between requests without needing to explicitly use `store_as` in your YAML specs. -->
+This approach lets you build sophisticated test flows that maintain and share state between requests without needing explicit `store_as` directives in every YAML spec.
