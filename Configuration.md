@@ -151,3 +151,35 @@ SpecForge.configure do |config|
   end
 end
 ```
+
+## Working with Multiple Environments
+
+Configure different settings for different environments:
+
+```ruby
+SpecForge.configure do |config|
+  config.base_url = ENV.fetch("API_BASE_URL", "http://localhost:3000")
+
+  config.headers = {
+    "Authorization" => "Bearer #{ENV["API_TOKEN"]}",
+    "Accept" => "application/json"
+  }
+end
+```
+
+Then run with different environment variables:
+
+```bash
+# Local development
+spec_forge serve
+
+# Staging environment
+API_BASE_URL=https://staging-api.example.com spec_forge docs
+
+# Production documentation
+API_BASE_URL=https://api.example.com API_TOKEN=prod-token spec_forge docs --format json
+```
+
+## Documentation Generation
+
+For information about customizing your generated OpenAPI documentation, see the [Documentation Generation](Documentation-Generation) guide.

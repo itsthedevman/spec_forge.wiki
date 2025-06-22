@@ -21,6 +21,7 @@ Compound matchers are particularly useful for:
 1. **Type + Value Validation** - Ensuring a field is both the right type and has the right value
 2. **Range Checking** - Verifying a value falls within a specific range
 3. **Complex String Validation** - Combining regex and string operations for thorough text validation
+4. **Header Validation** - Testing complex header requirements
 
 ### Real-World Examples
 
@@ -44,6 +45,47 @@ slug:
   - kind_of.string
   - /^[a-z0-9-]+$/
   - be.present
+```
+
+## Header Testing with Compound Matchers
+
+Headers often have complex requirements that benefit from compound matching:
+
+```yaml
+expect:
+  status: 200
+  headers:
+    # API versioning with format validation
+    X-API-Version:
+      matcher.and:
+      - kind_of.string
+      - /^v\d+\.\d+$/
+      - matcher.start_with: "v2"
+
+    # Cache control with multiple directives
+    Cache-Control:
+      matcher.and:
+      - matcher.include: "max-age="
+      - matcher.include: "private"
+      - matcher.include: "no-transform"
+
+    # Content type with charset validation
+    Content-Type:
+      matcher.and:
+      - matcher.start_with: "application/json"
+      - matcher.include: "charset=utf-8"
+
+    # Request tracking with UUID format
+    X-Request-ID:
+      matcher.and:
+      - kind_of.string
+      - /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+    # Security headers with specific values
+    X-Frame-Options:
+      matcher.and:
+      - kind_of.string
+      - matcher.match: /^(DENY|SAMEORIGIN|ALLOW-FROM .+)$/
 ```
 
 ## Size Matcher
@@ -151,6 +193,13 @@ The real power comes from combining these advanced matchers:
 
 ```yaml
 expect:
+  status: 200
+  headers:
+    X-Response-Time:
+      matcher.and:
+      - kind_of.string
+      - /^\d+ms$/
+      - be.present
   json:
     # Complex array validation
     users:
@@ -161,8 +210,23 @@ expect:
           matcher.include:
             name: kind_of.string
             email: /@/
+
+    # API metadata with compound validation
+    metadata:
+      version:
+        matcher.and:
+        - kind_of.string
+        - /^v\d+\.\d+\.\d+$/
+      timestamp:
+        matcher.and:
+        - kind_of.string
+        - /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
 ```
 
 This checks that:
-1. The `users` array has at least one element
-2. Every element in the array is a hash that includes `name` (a string) and `email` (containing @)
+1. The response time header is a string, matches the "Xms" format, and is present
+2. The `users` array has at least one element
+3. Every element in the array is a hash that includes `name` (a string) and `email` (containing @)
+4. The API metadata has properly formatted version and timestamp fields
+
+These advanced matchers give you the precision to validate complex API contracts while maintaining readable, declarative test specifications.

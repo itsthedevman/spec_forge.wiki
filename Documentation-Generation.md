@@ -1,0 +1,632 @@
+# Documentation Generation
+
+SpecForge's documentation generation transforms your YAML tests into OpenAPI specifications. This guide covers the complete documentation workflow, from basic generation to advanced customization through the configuration system.
+
+> **Note**: SpecForge currently supports OpenAPI 3.0.x specifications. Support for OpenAPI 3.1+ is planned for future releases.
+
+## Overview
+
+SpecForge's documentation generation follows this pipeline:
+
+1. **Test Execution**: Runs your SpecForge tests and captures successful results
+2. **Data Extraction**: Extracts endpoints, request/response structures, and examples
+3. **OpenAPI Generation**: Creates base OpenAPI specification from test data
+4. **Configuration Enhancement**: Applies your custom configs to enhance the generated spec
+5. **Output Generation**: Produces final OpenAPI specification in YAML or JSON
+
+The result is a complete OpenAPI specification that combines the structure discovered from your tests with the polish you define in configuration files.
+
+## Basic Documentation Generation
+
+### Generate Documentation
+
+Create OpenAPI specifications from your tests:
+
+```bash
+spec_forge docs                    # Smart caching (default)
+spec_forge docs --fresh            # Re-run tests, ignore cache
+spec_forge docs --format json      # Generate JSON instead of YAML
+spec_forge docs --output ./api.yml # Custom output path
+```
+
+### View Documentation
+
+Start a local documentation server:
+
+```bash
+spec_forge serve                   # Generate docs + serve
+spec_forge serve --fresh           # Re-run tests + serve
+spec_forge serve --ui redoc        # Use Redoc instead of Swagger UI
+spec_forge serve --port 3001       # Custom port (default: 8080)
+```
+
+The serve command automatically generates documentation if needed, then starts a web server where you can view your API docs in either Swagger UI or Redoc.
+
+## What Gets Generated Automatically
+
+SpecForge extracts this information from your successful tests:
+
+**From Test Structure:**
+- API endpoints (paths and HTTP methods)
+- Request parameters (path, query, headers)
+- Request body examples and structure
+- Response status codes
+- Response body examples and structure
+- Response headers (only those you explicitly test)
+
+**Basic Schema Inference:**
+- Data types (string, integer, boolean, array, object)
+- Required vs optional fields
+- Basic format detection (UUID, email patterns, etc.)
+
+**Example Generation:**
+- Real request/response examples from your test data
+- Multiple examples when you have multiple test cases
+
+## Configuration System
+
+The configuration system lets you enhance the automatically generated OpenAPI specification with professional documentation details.
+
+### Configuration Structure
+
+The configuration system treats the directory structure like a hash, where directories become keys and files get merged together:
+
+```
+spec_forge/
+└── openapi/
+    └── config/
+        ├── openapi.yml              # Root configuration (merged into root)
+        ├── paths/                   # Becomes the "paths" key
+        │   ├── users.yml            #   All files merged together
+        │   └── posts.yml            #   under paths: {}
+        └── components/              # Becomes the "components" key
+            ├── schemas/             #   Nested directories become nested keys
+            │   ├── user.yml         #     All files merged under
+            │   ├── post.yml         #     components: { schemas: {} }
+            │   └── error.yml
+            └── security_schemes.yml #   Direct under components: {}
+```
+
+So if you have `config/paths/users.yml` and `config/paths/posts.yml`, they both get merged under the `paths` key in your final OpenAPI spec.
+
+### Root Configuration
+
+The `openapi.yml` file defines your API's basic information:
+
+```yaml
+# spec_forge/openapi/config/openapi.yml
+info:
+  title: My API
+  version: 1.0.0
+  description: |
+    A comprehensive API for managing users and content.
+
+    This API provides endpoints for user management, content creation,
+    and administrative functions.
+  contact:
+    name: API Support
+    email: support@example.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+- url: https://api.example.com
+  description: Production server
+- url: https://staging-api.example.com
+  description: Staging server
+
+tags:
+- name: Users
+  description: User account management
+- name: Posts
+  description: Blog post management
+```
+
+### Path Configuration
+
+Enhance specific endpoints with detailed documentation:
+
+```yaml
+# spec_forge/openapi/config/paths/users.yml
+/users:
+  get:
+    tags: ["Users"]
+    summary: "List all users"
+    description: |
+      Returns a paginated list of users. Supports filtering by role
+      and searching by name or email.
+    parameters:
+    - name: limit
+      in: query
+      description: "Maximum number of results to return"
+      schema:
+        type: integer
+        default: 20
+        minimum: 1
+        maximum: 100
+    - name: role
+      in: query
+      description: "Filter users by role"
+      schema:
+        type: string
+        enum: ["admin", "user", "guest"]
+    responses:
+      "200":
+        description: "List of users"
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                total:
+                  type: integer
+                users:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/User"
+      "401":
+        description: "Authentication required"
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Error"
+    security:
+    - bearerAuth: []
+
+  post:
+    tags: ["Users"]
+    summary: "Create a new user"
+    description: "Creates a new user account with the provided information"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: ["name", "email", "password"]
+            properties:
+              name:
+                type: string
+                example: "John Doe"
+              email:
+                type: string
+                format: email
+                example: "john@example.com"
+              password:
+                type: string
+                format: password
+                minLength: 8
+              role:
+                type: string
+                enum: ["user", "admin"]
+                default: "user"
+    responses:
+      "201":
+        description: "User created successfully"
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user:
+                  $ref: "#/components/schemas/User"
+      "400":
+        description: "Invalid input data"
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Error"
+```
+
+### Schema Components
+
+Define reusable schemas for consistent documentation:
+
+```yaml
+# spec_forge/openapi/config/components/schemas/user.yml
+schemas:
+  User:
+    type: object
+    required:
+    - id
+    - name
+    - email
+    - role
+    properties:
+      id:
+        type: integer
+        format: int64
+        description: "Unique identifier for the user"
+        example: 42
+      name:
+        type: string
+        description: "Full name of the user"
+        example: "Jane Smith"
+      email:
+        type: string
+        format: email
+        description: "Email address of the user"
+        example: "jane@example.com"
+      role:
+        type: string
+        enum: ["admin", "user", "guest"]
+        description: "User role determining permissions"
+        example: "user"
+      created_at:
+        type: string
+        format: date-time
+        description: "When the user account was created"
+        example: "2023-01-15T14:30:00Z"
+```
+
+```yaml
+# spec_forge/openapi/config/components/schemas/error.yml
+schemas:
+  Error:
+    type: object
+    required:
+    - error
+    properties:
+      error:
+        type: string
+        description: "Error message"
+        example: "Resource not found"
+      errors:
+        type: array
+        description: "Detailed validation errors"
+        items:
+          type: object
+          properties:
+            field:
+              type: string
+              example: "email"
+            message:
+              type: string
+              example: "Email format is invalid"
+```
+
+### Security Configuration
+
+Define authentication schemes:
+
+```yaml
+# spec_forge/openapi/config/components/security_schemes.yml
+securitySchemes:
+  bearerAuth:
+    type: http
+    scheme: bearer
+    bearerFormat: JWT
+    description: |
+      JWT token authentication. Include the token in the Authorization
+      header as: `Bearer <token>`
+
+  apiKey:
+    type: apiKey
+    in: header
+    name: X-API-Key
+    description: |
+      API key authentication for server-to-server requests.
+```
+
+## How Configuration Merges with Generated Data
+
+SpecForge merges your configuration with generated data using this precedence:
+
+1. **Generated Structure**: SpecForge creates the basic OpenAPI structure from your tests
+2. **Configuration Enhancement**: Your config files add or override specific details
+3. **Final Output**: The merged result becomes your OpenAPI specification
+
+### Example Merge Process
+
+Given this test:
+
+```yaml
+# spec_forge/specs/users.yml
+list_users:
+  path: /users
+  expectations:
+  - expect:
+      status: 200
+      json:
+        users:
+        - id: kind_of.integer
+          name: kind_of.string
+```
+
+SpecForge generates this basic structure:
+
+```yaml
+paths:
+  /users:
+    get:
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users:
+                    type: array
+                    items:
+                      type: object
+```
+
+Your configuration in `config/paths/users.yml`:
+
+```yaml
+/users:
+  get:
+    tags: ["Users"]
+    summary: "List all users"
+    description: "Returns a paginated list of users"
+    parameters:
+    - name: limit
+      in: query
+      description: "Maximum results"
+      schema:
+        type: integer
+        default: 20
+    responses:
+      "200":
+        description: "List of users"
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                total:
+                  type: integer
+                users:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/User"
+```
+
+Final merged output:
+
+```yaml
+paths:
+  /users:
+    get:
+      tags: ["Users"]                    # From config
+      summary: "List all users"          # From config
+      description: "Returns a paginated list..." # From config
+      parameters:                        # From config
+      - name: limit
+        in: query
+        # ... parameter details
+      responses:
+        "200":
+          description: "List of users"   # From config (overrides empty string)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:                 # From config
+                    type: integer
+                  users:
+                    type: array         # Structure from test + config
+                    items:
+                      $ref: "#/components/schemas/User" # From config
+```
+
+## Advanced Customization
+
+### Excluding Tests from Documentation
+
+Use the `documentation: false` flag to exclude specific tests:
+
+```yaml
+# This test runs but doesn't appear in documentation
+internal_health_check:
+  path: /internal/health
+  documentation: false
+  expectations:
+  - expect:
+      status: 200
+```
+
+### Custom Examples
+
+Override generated examples with more appropriate ones:
+
+```yaml
+# In your path configuration
+requestBody:
+  content:
+    application/json:
+      examples:
+        minimal:
+          summary: "Minimal user creation"
+          value:
+            name: "John Doe"
+            email: "john@example.com"
+        complete:
+          summary: "Complete user profile"
+          value:
+            name: "Jane Smith"
+            email: "jane@example.com"
+            role: "admin"
+            department: "Engineering"
+```
+
+## Best Practices
+
+### Test Coverage for Documentation
+
+Write tests that cover the scenarios you want documented:
+
+```yaml
+# Good: Covers both success and error cases
+create_user:
+  path: /users
+  method: post
+  expectations:
+  - name: "Successful creation"
+    body:
+      name: faker.name.name
+      email: faker.internet.email
+    expect:
+      status: 201
+  - name: "Missing required fields"
+    body: {}
+    expect:
+      status: 422
+```
+
+### Configuration Organization
+
+Since the config directory structure maps to OpenAPI keys, organize files logically within each directory:
+
+```
+config/
+├── openapi.yml           # Root info, servers, tags
+├── paths/
+│   ├── users.yml         # All /users/* endpoints
+│   ├── posts.yml         # All /posts/* endpoints
+│   └── auth.yml          # All /auth/* endpoints
+└── components/
+    ├── schemas/
+    │   ├── user.yml      # User schema definition
+    │   ├── post.yml      # Post schema definition
+    │   └── error.yml     # Common error schemas
+    └── security_schemes.yml  # Authentication schemes
+```
+
+### Schema Reuse
+
+Use `$ref` to avoid duplication and maintain consistency. This follows standard [OpenAPI 3.0 specification patterns](https://spec.openapis.org/oas/v3.0.4.html#reference-object):
+
+```yaml
+# Define once in schemas/
+User:
+  type: object
+  properties:
+    id:
+      type: integer
+    name:
+      type: string
+
+# Reference everywhere
+responses:
+  "200":
+    content:
+      application/json:
+        schema:
+          $ref: "#/components/schemas/User"
+```
+
+### Documentation-Driven Development
+
+Use SpecForge to drive both your tests and documentation:
+
+1. **Write tests first**: Define the API behavior you want
+2. **Generate basic docs**: See what SpecForge extracts
+3. **Enhance with configs**: Add professional polish
+4. **Iterate**: Refine both tests and configs together
+
+## Caching and Performance
+
+SpecForge uses intelligent caching to avoid re-running tests when only viewing or tweaking documentation:
+
+### Cache Behavior
+
+```bash
+spec_forge docs              # Uses cache if spec files haven't changed
+spec_forge docs --fresh      # Forces test re-execution
+```
+
+The cache is invalidated when spec files are modified. Configuration and factory files don't affect cache validity since they don't impact test execution.
+
+### Cache Location
+
+Cache files are stored in:
+```
+spec_forge/openapi/generated/.cache/
+├── endpoints.yml    # Extracted test data
+└── specs.yml        # Spec file modification times
+```
+
+## Troubleshooting
+
+### Validation Errors
+
+SpecForge validates generated OpenAPI specifications using the `openapi3_parser` gem:
+
+```bash
+spec_forge docs                     # Validates by default
+spec_forge docs --skip-validation   # Skip validation for debugging
+```
+
+When validation fails, you'll see detailed error messages:
+
+```
+bin/spec_forge docs
+Loading from cache...
+========================================
+🚨 Validation Errors
+========================================
+
+Field errors (resolve these first):
+
+Error #1:
+  Message: Unexpected fields: foobar
+  Location: GET /posts → responses/200
+  Type: Response
+
+-------
+
+Other validation errors:
+
+Error #2:
+  Message: Invalid type. Expected Array
+  Location: #/paths//posts/get/tags
+  Type: Array
+
+Total errors: 2
+error: SpecForge::Error::InvalidOASDocument. Use --trace to view backtrace
+```
+
+These errors typically indicate:
+- **Unexpected fields**: Extra properties in your config that don't belong in OpenAPI specs
+- **Invalid types**: Wrong data types (like a string where an array is expected)
+- **Missing required fields**: OpenAPI-required properties that are missing from your configuration
+
+## Output Formats
+
+SpecForge supports multiple output formats:
+
+```bash
+spec_forge docs --format yml      # YAML output (default)
+spec_forge docs --format yaml     # YAML output (alias)
+spec_forge docs --format json     # JSON output
+```
+
+The generated files are saved to:
+```
+spec_forge/openapi/generated/
+├── openapi.yml      # YAML format
+├── openapi.json     # JSON format
+└── .cache/          # Cache directory
+```
+
+## Integration with CI/CD
+
+Use SpecForge in your deployment pipeline:
+
+```bash
+# In your CI/CD pipeline
+spec_forge docs --format json --output ./build/api.json
+```
+
+This creates deployment-ready OpenAPI specifications that you can:
+- Serve through API documentation platforms
+- Import into API management tools
+- Use for client SDK generation
+- Deploy to documentation hosting services
+
+The combination of working tests and professional documentation makes SpecForge an excellent choice for API-first development workflows where documentation accuracy is critical.

@@ -156,14 +156,6 @@ spec_forge serve --fresh     # Force regeneration + serve when tweaking configs
 spec_forge serve --ui redoc  # Try different documentation interface
 ```
 
-## Command Aliases and Shortcuts
-
-SpecForge supports several aliases for convenience:
-
-- `spec_forge` → `spec_forge docs` (default command)
-- `--ui swagger` → `--ui swaggerui` (Swagger UI interface)
-- `debug: true` → `pry: true` → `breakpoint: true` (debugging flags)
-
 ## Working with Multiple Environments
 
 You can configure different base URLs and settings for different environments by modifying your `forge_helper.rb`:

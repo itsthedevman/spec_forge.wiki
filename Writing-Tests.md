@@ -41,6 +41,33 @@ list_tags:
         name: "new"
 ```
 
+## Testing Response Headers
+
+Validate HTTP response headers with exact values, patterns, or matchers:
+
+```yaml
+create_user:
+  path: /users
+  method: POST
+  expectations:
+  - expect:
+      status: 201
+      headers:
+        Content-Type: "application/json"
+        Location: /\/users\/\d+/
+        X-Request-ID: /^[0-9a-f-]{36}$/
+        Cache-Control:
+          matcher.and:
+          - matcher.include: "max-age="
+          - matcher.include: "private"
+```
+
+Header testing supports:
+- **Exact values**: `"application/json"`
+- **Regular expressions**: `/pattern/flags`
+- **RSpec matchers**: `kind_of.string`, `matcher.include`
+- **Compound matchers**: `matcher.and` for multiple conditions
+
 ## Array and Hash Matching Behavior
 
 To make tests resilient to API additions while still ensuring the important parts of the structure match exactly, SpecForge uses flexible matching for hashes and strict matching for arrays by default:
@@ -165,3 +192,9 @@ When running named expectations, reference them by name:
 ```bash
 spec_forge users:create_user:'POST /users - Creates a user successfully'
 ```
+
+## Tests as Documentation Foundation
+
+Your tests automatically become the foundation for OpenAPI documentation. The structure you define here - paths, methods, request/response examples, headers - gets captured and can be enhanced through configuration files to create professional API documentation.
+
+This means every test you write serves double duty: validating your API behavior and documenting how your API works.
