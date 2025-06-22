@@ -11,6 +11,32 @@ show_user:
       status: 200
 ```
 
+## Testing Response Headers
+
+Validate HTTP response headers with exact values, patterns, or matchers:
+
+```yaml
+create_user:
+  path: /users
+  method: POST
+  expectations:
+  - expect:
+      status: 201
+      headers:
+        Content-Type: "application/json"
+        Location: /\/users\/\d+/
+        X-Request-ID: /^[0-9a-f-]{36}$/
+        Cache-Control: kind_of.string
+```
+
+Header testing supports:
+- **Exact values**: `"application/json"`
+- **Regular expressions**: `/pattern/flags`
+- **RSpec matchers**: `kind_of.string`, `matcher.include`
+- **Compound matchers**: `matcher.and` for complex validation
+
+For advanced header validation including compound matchers, see [Advanced Matchers](Advanced-Matchers).
+
 ## Testing Response Data
 
 Use the `json` key to test JSON responses, which can be structured as a Hash:
@@ -40,33 +66,6 @@ list_tags:
       - id: 2
         name: "new"
 ```
-
-## Testing Response Headers
-
-Validate HTTP response headers with exact values, patterns, or matchers:
-
-```yaml
-create_user:
-  path: /users
-  method: POST
-  expectations:
-  - expect:
-      status: 201
-      headers:
-        Content-Type: "application/json"
-        Location: /\/users\/\d+/
-        X-Request-ID: /^[0-9a-f-]{36}$/
-        Cache-Control:
-          matcher.and:
-          - matcher.include: "max-age="
-          - matcher.include: "private"
-```
-
-Header testing supports:
-- **Exact values**: `"application/json"`
-- **Regular expressions**: `/pattern/flags`
-- **RSpec matchers**: `kind_of.string`, `matcher.include`
-- **Compound matchers**: `matcher.and` for multiple conditions
 
 ## Array and Hash Matching Behavior
 
