@@ -1,4 +1,4 @@
-This document explains the technical mechanics of how SpecForge converts your YAML tests into executable RSpec tests.
+This document explains the technical mechanics of how SpecForge converts your YAML tests into executable RSpec tests and generates OpenAPI documentation.
 
 ## The Conversion Process
 
@@ -43,6 +43,10 @@ end
 
 ## The Internal Pipeline
 
+SpecForge processes your tests through two main pipelines:
+
+### Test Execution Pipeline
+
 1. **Reading YAML**: Files are read from the `spec_forge/specs` directory
 2. **Parsing YAML**: Files are parsed and line numbers are extracted for error reporting
 3. **Normalizing Structures**: Input data is validated and normalized
@@ -56,6 +60,19 @@ end
    - `Matcher` attributes become RSpec matchers
 5. **RSpec Definition**: Specs are defined as RSpec examples
 6. **RSpec Execution**: RSpec runs the test suite
+
+### Documentation Generation Pipeline
+
+When you run `spec_forge docs` or `spec_forge serve`, successful tests also flow through a documentation pipeline:
+
+1. **Test Context Capture**: During test execution, SpecForge captures context from successful tests
+2. **Data Extraction**: Request/response data, headers, and examples are extracted
+3. **Schema Inference**: Basic OpenAPI schemas are inferred from test data
+4. **Configuration Merge**: User-provided OpenAPI configs enhance the generated structure
+5. **OpenAPI Generation**: Final OpenAPI specification is created
+6. **Validation**: Generated specification is validated against OpenAPI standards
+
+This dual pipeline means every test serves two purposes: validating your API and documenting its behavior.
 
 ## JSON Response Validation
 
@@ -77,6 +94,44 @@ expect(response.body).to match_json
 
 This key-by-key approach for hashes provides more specific error messages when tests fail. Instead of a generic "hash didn't include expected values" message, you'll see exactly which key had the wrong value.
 
+## Documentation Data Extraction
+
+For successful tests, SpecForge extracts this information for OpenAPI generation:
+
+**From Test Structure:**
+- API endpoints (paths and HTTP methods)
+- Request parameters (path, query, headers)
+- Request body examples and structure
+- Response status codes
+- Response body examples and structure
+- Response headers (only those you explicitly test)
+
+**Schema Inference:**
+- Data types (string, integer, boolean, array, object)
+- Basic format detection (UUID, email patterns, etc.)
+- Example values from actual test data
+
+**Configuration Enhancement:**
+- User-provided schemas from `config/components/schemas/`
+- Path-specific documentation from `config/paths/`
+- Security schemes, tags, and other OpenAPI metadata
+
+## Context System Integration
+
+The context system plays a crucial role in both pipelines:
+
+**During Test Execution:**
+- Global variables are resolved once per file
+- Spec variables are resolved once per spec
+- Expectation variables are resolved per test
+- Store data accumulates throughout the test run
+
+**During Documentation Generation:**
+- Successful test contexts provide real request/response examples
+- Variable resolution shows actual data patterns
+- Store references demonstrate API workflows
+- Callback-stored data can influence documentation structure
+
 ## Debugging
 
 SpecForge includes powerful debugging capabilities to help diagnose test failures. Use `debug: true` at the spec or expectation level to trigger debugging:
@@ -97,5 +152,6 @@ SpecForge puts significant effort into providing helpful error messages:
 3. **Structure Validation**: Data structure errors show exactly which field has issues
 4. **Dynamic Resolution Errors**: Variable resolution errors show the chain that failed
 5. **Test Failure Details**: When tests fail, you see precisely which field or constraint failed
+6. **Documentation Validation**: OpenAPI generation errors show exactly where configs conflict
 
-These detailed error messages help pinpoint exactly where and why something failed in the test pipeline.
+These detailed error messages help pinpoint exactly where and why something failed in either the test or documentation pipeline.

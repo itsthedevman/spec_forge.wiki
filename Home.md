@@ -2,7 +2,7 @@ Welcome to the SpecForge wiki! This serves as the central location for in-depth 
 
 ## What is SpecForge?
 
-SpecForge lets you write API tests in YAML that read like documentation. Under the hood, you get all the power of RSpec's matchers, Faker's data generation, and FactoryBot's test objects without writing Ruby code.
+SpecForge lets you write API tests in YAML that read like documentation and generate OpenAPI specifications. Under the hood, you get all the power of RSpec's matchers, Faker's data generation, and FactoryBot's test objects without writing Ruby code.
 
 ```yaml
 show_user:
@@ -21,9 +21,12 @@ show_user:
           matcher.and:
           - kind_of.string
           - /@/
+      headers:
+        Content-Type: "application/json"
+        X-Request-ID: /^[0-9a-f-]{36}$/
 ```
 
-That's a complete test. No Ruby code, no configuration files, no HTTP client setup - just a clear description of what you're testing.
+That's a complete test that validates your API and creates OpenAPI documentation. No Ruby code, no configuration files, no HTTP client setup - just clear, executable specifications.
 
 ## Why SpecForge?
 
@@ -37,17 +40,29 @@ SpecForge shines when you need:
 
 ## Quick Navigation
 
-- [Getting Started](Getting-Started)
-- [Configuration](Configuration)
-- [Writing Tests](Writing-Tests)
-- [Running Tests](Running-Tests)
-- [Dynamic Features](Dynamic-Features)
-- [Factory Support](Factory-Support)
-- [RSpec Matchers](RSpec-Matchers)
-- [Context System](Context-System)
-- [Callbacks](Callbacks)
-- [How Tests Work](How-Tests-Work)
-- [Contributing](Contributing)
+### Getting Started
+- [Getting Started](Getting-Started) - Installation and first test
+- [Configuration](Configuration) - Basic setup and framework integration
+- [Writing Tests](Writing-Tests) - Complete test structure and capabilities
+
+### Documentation
+- [Documentation Generation](Documentation-Generation) - Complete OpenAPI workflow
+- [Running SpecForge](Running-SpecForge) - All commands and options
+
+### Testing Features
+- [Dynamic Features](Dynamic-Features) - Variables, Faker, and data generation
+- [Factory Support](Factory-Support) - Working with FactoryBot
+- [RSpec Matchers](RSpec-Matchers) - Validation and matching
+- [Advanced Matchers](Advanced-Matchers) - Compound matchers and header testing
+
+### Advanced Topics
+- [Context System](Context-System) - Global variables, store system, and state management
+- [Callbacks](Callbacks) - Lifecycle hooks and custom Ruby integration
+- [How Tests Work](How-Tests-Work) - Internal mechanics and pipelines
+- [Debugging](Debugging) - Troubleshooting and development techniques
+
+### Contributing
+- [Contributing](Contributing) - Development setup and contribution guidelines
 
 ## Resources
 

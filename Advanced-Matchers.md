@@ -86,6 +86,19 @@ expect:
       matcher.and:
       - kind_of.string
       - matcher.match: /^(DENY|SAMEORIGIN|ALLOW-FROM .+)$/
+
+    # CORS headers with multiple origins
+    Access-Control-Allow-Origin:
+      matcher.and:
+      - kind_of.string
+      - matcher.match: /^(https:\/\/[a-z0-9.-]+|http:\/\/localhost:\d+|\*)$/
+
+    # Rate limiting headers
+    X-RateLimit-Remaining:
+      matcher.and:
+      - kind_of.string
+      - /^\d+$/
+      - be.present
 ```
 
 ## Size Matcher
