@@ -69,25 +69,25 @@ The configuration system lets you enhance the automatically generated OpenAPI sp
 
 ### Configuration Structure
 
-The configuration system treats the directory structure like a hash, where directories become keys and files get merged together:
+The configuration system treats the directory structure like a hash, with two special directories that become keys:
 
 ```
 spec_forge/
 └── openapi/
     └── config/
-        ├── openapi.yml              # Root configuration (merged into root)
-        ├── paths/                   # Becomes the "paths" key
-        │   ├── users.yml            #   All files merged together
-        │   └── posts.yml            #   under paths: {}
-        └── components/              # Becomes the "components" key
-            ├── schemas/             #   Nested directories become nested keys
-            │   ├── user.yml         #     All files merged under
-            │   ├── post.yml         #     components: { schemas: {} }
-            │   └── error.yml
-            └── security_schemes.yml #   Direct under components: {}
+        ├── openapi.yml               # Root configuration (merged into root)
+        ├── info.yml                  # Also root (all files merged together)
+        ├── tags.yml                  # Also root (organize however you want)
+        ├── paths/                    # Becomes the "paths" key
+        │   ├── users.yml             #   All files merged together
+        │   └── posts.yml             #   under paths: {}
+        └── components/               # Becomes the "components" key
+            ├── schemas.yml           #   All files merged under
+            ├── security.yml          #   components: {}
+            └── any-name.yml          #   (no nested key magic)
 ```
 
-So if you have `config/paths/users.yml` and `config/paths/posts.yml`, they both get merged under the `paths` key in your final OpenAPI spec.
+Only `paths/` and `components/` directories get special treatment. Everything else is just for organization - you can split your root config across multiple files or organize component files however makes sense for your project.
 
 ### Root Configuration
 
@@ -337,21 +337,21 @@ list_users:
 SpecForge generates this basic structure:
 
 ```yaml
-paths:
-  /users:
-    get:
-      responses:
-        "200":
-          description: ""
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  users:
-                    type: array
-                    items:
-                      type: object
+/users:
+  get:
+    responses:
+      "200":
+        description: ""
+        content:
+          application/json:
+            schema:
+              type: object
+    security: []
+    tags: []
+    summary: "List users"
+    description: ""
+    operationId: "listUsers1234"  # Auto-generated unique ID
+    parameters: []
 ```
 
 Your configuration in `config/paths/users.yml`:
@@ -388,30 +388,34 @@ Your configuration in `config/paths/users.yml`:
 Final merged output:
 
 ```yaml
-paths:
-  /users:
-    get:
-      tags: ["Users"]                    # From config
-      summary: "List all users"          # From config
-      description: "Returns a paginated list..." # From config
-      parameters:                        # From config
-      - name: limit
-        in: query
-        # ... parameter details
-      responses:
-        "200":
-          description: "List of users"   # From config (overrides empty string)
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  total:                 # From config
-                    type: integer
-                  users:
-                    type: array         # Structure from test + config
-                    items:
-                      $ref: "#/components/schemas/User" # From config
+/users:
+  get:
+    tags: ["Users"]                             # From config
+    summary: "List all users"                   # From config (overrides generated)
+    description: "Returns a paginated list..."  # From config (overrides empty)
+    parameters:                                 # From config
+    - name: limit
+      in: query
+      description: "Maximum results"
+      schema:
+        type: integer
+        default: 20
+    responses:
+      "200":
+        description: "List of users"            # From config (overrides empty)
+        content:
+          application/json:
+            schema:
+              type: object                      # Structure from test + config
+              properties:
+                total:                          # From config
+                  type: integer
+                users:                          # From config
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/User"
+    security: []                                # From generated
+    operationId: "listUsers1234"                # From generated (auto-unique)
 ```
 
 ## Advanced Customization
@@ -555,7 +559,7 @@ spec_forge/openapi/generated/.cache/
 
 ### Validation Errors
 
-SpecForge validates generated OpenAPI specifications using the `openapi3_parser` gem:
+SpecForge validates generated OpenAPI specifications using the [`openapi3_parser`](https://github.com/kevindew/openapi3_parser) gem:
 
 ```bash
 spec_forge docs                     # Validates by default
@@ -565,8 +569,6 @@ spec_forge docs --skip-validation   # Skip validation for debugging
 When validation fails, you'll see detailed error messages:
 
 ```
-bin/spec_forge docs
-Loading from cache...
 ========================================
 🚨 Validation Errors
 ========================================
@@ -574,7 +576,7 @@ Loading from cache...
 Field errors (resolve these first):
 
 Error #1:
-  Message: Unexpected fields: foobar
+  Message: Unexpected fields: tag
   Location: GET /posts → responses/200
   Type: Response
 
@@ -584,7 +586,7 @@ Other validation errors:
 
 Error #2:
   Message: Invalid type. Expected Array
-  Location: #/paths//posts/get/tags
+  Location: GET /posts → tags
   Type: Array
 
 Total errors: 2
