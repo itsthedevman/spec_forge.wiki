@@ -30,19 +30,31 @@ Variables can be defined at both the spec and expectation level, with expectatio
 
 ### Global Variables
 
-For data shared across multiple specs, use global variables:
+For data shared across multiple specs in a file, use global variables:
 
 ```yaml
 global:
   variables:
-    api_version: "v1"
-    base_path: "/api/v1"
+    expected_status: 200
+    admin_role: "admin"
 
-get_users:
-  path: "global.variables.base_path/users"
+list_users:
+  path: /users
   expectations:
-  - expect:
-      status: 200
+    - expect:
+        status: global.variables.expected_status
+
+create_user:
+  path: /users
+  method: POST
+  body:
+    name: faker.name.name
+    role: global.variables.admin_role
+  expectations:
+    - expect:
+        status: 201
+        json:
+          role: global.variables.admin_role
 ```
 
 See [Context System](Context-System.md#global-variables) for more details.
