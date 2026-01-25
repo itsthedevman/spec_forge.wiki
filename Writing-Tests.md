@@ -1,199 +1,361 @@
-## Basic Structure
+# Writing Tests
 
-Every spec needs a path, HTTP method, and at least one expectation:
+This guide teaches you how to write SpecForge blueprints. For complete attribute details, see the [Step Reference](Step-Reference).
 
-```yaml
-show_user:
-  path: /users/1
-  method: GET  # Optional for GET requests
-  expectations:
-  - expect:
-      status: 200
-```
+## How Blueprints Work
 
-## Testing Response Headers
-
-Validate HTTP response headers with exact values, patterns, or matchers:
+A **blueprint** is a YAML file containing an array of **steps** that execute sequentially:
 
 ```yaml
-create_user:
-  path: /users
-  method: POST
-  expectations:
-  - expect:
-      status: 201
-      headers:
-        Content-Type: "application/json"
-        Location: /\/users\/\d+/
-        X-Request-ID: /^[0-9a-f-]{36}$/
-        Cache-Control: kind_of.string
+# spec_forge/blueprints/users.yml
+- name: "Create user"
+  request:
+    url: /users
+    http_verb: POST
+    json:
+      name: "Jane Smith"
+      email: "jane@example.com"
+  expect:
+  - status: 201
+  store:
+    user_id: "{{ response.body.id }}"
+
+- name: "Verify user exists"
+  request:
+    url: "/users/{{ user_id }}"
+  expect:
+  - status: 200
+    json:
+      content:
+        name: "Jane Smith"
 ```
 
-Header testing supports:
-- **Exact values**: `"application/json"`
-- **Regular expressions**: `/pattern/flags`
-- **RSpec matchers**: `kind_of.string`, `matcher.include`
-- **Compound matchers**: `matcher.and` for complex validation
+**Key concepts:**
+- Each `-` starts a new step
+- Steps run top-to-bottom
+- `store:` captures values, `{{ }}` references them
+- Later steps can use values from earlier steps
 
-For advanced header validation including compound matchers, see [Advanced Matchers](Advanced-Matchers).
+## The Core Pattern
 
-## Testing Response Data
-
-Use the `json` key to test JSON responses, which can be structured as a Hash:
+Most steps follow this pattern:
 
 ```yaml
-show_user:
-  path: /users/1
-  expectations:
-  - expect:
-      status: 200
-      json:
-        id: 1
-        name: kind_of.string
-        role: admin
+- name: "What this step does"
+  request:
+    url: /endpoint
+    http_verb: POST        # GET is default
+    json:                  # Request body
+      key: "value"
+  expect:                  # Validate response
+  - status: 200
+    json:
+      shape:               # Check types
+        id: integer
+      content:             # Check values
+        status: "active"
+  store:                   # Save for later
+    id: "{{ response.body.id }}"
 ```
 
-Or as an Array:
-```yaml
-list_tags:
-  path: /tags
-  expectations:
-  - expect:
-      status: 200
-      json:
-      - id: 1
-        name: "featured"
-      - id: 2
-        name: "new"
-```
+## Validating Responses
 
-## Array and Hash Matching Behavior
-
-To make tests resilient to API additions while still ensuring the important parts of the structure match exactly, SpecForge uses flexible matching for hashes and strict matching for arrays by default:
-
-```yaml
-get_users:
-  path: /users
-  expectations:
-  - expect:
-      status: 200
-      json:
-        # Hash matching is flexible - specified keys must exist, extra keys are allowed
-        metadata:
-          version: "2.0"
-          status: "ok"
-        # Array matching is strict - exact structure is expected
-        users:
-        - id: kind_of.integer
-          name: kind_of.string
-        - id: kind_of.integer
-          name: kind_of.string
-```
-
-This means:
-- **Hashes**: All specified keys must exist with matching values, but additional keys are allowed (uses the `include` matcher underneath)
-- **Arrays**: The array must contain exactly the specified number of elements (uses the `contain_exactly` matcher underneath)
-
-These rules apply to both top-level responses and nested structures. For example, if your response is a top-level array, you can test it directly:
+### Check Types with `shape:`
 
 ```yaml
 expect:
-  status: 200
-  json:
-  - id: 1
-    name: "Tag 1"
-  - id: 2
-    name: "Tag 2"
+- json:
+    shape:
+      id: integer
+      name: string
+      active: boolean
+      tags: [string]       # Array of strings
+      metadata: ?hash      # Nullable
 ```
 
-However, if you need strict hash matching, use the explicit `matcher.match` operator:
+### Check Values with `content:`
 
 ```yaml
-json:
-  user:
-    matcher.match:
-      id: 1
-      name: "John"
-      role: "admin"
-    # This will fail if the response contains any additional keys
+expect:
+- json:
+    content:
+      status: "active"
+      role: "{{ expected_role }}"
+      count:
+        be.greater_than: 0
 ```
 
-## Multiple Expectations
-
-Each expectation can override any spec-level setting:
+### Combine Both
 
 ```yaml
-show_user:
-  path: /users/1
-  expectations:
-  - expect:
-      status: 200
+expect:
+- json:
+    shape:
+      id: integer
+      name: string
+    content:
+      status: "active"
+```
+
+See [Step Reference - JSON Validation](Step-Reference#json-validation-modes) for the full details on `shape:`, `content:`, and `schema:`.
+
+## Storing and Using Values
+
+### Set Variables
+
+```yaml
+- store:
+    base_url: "/api/v1"
+    test_email: "test@example.com"
+```
+
+### Capture from Responses
+
+```yaml
+- name: "Login"
+  request:
+    url: /auth/login
+    http_verb: POST
+    json:
+      email: "{{ test_email }}"
+      password: "{{ env.TEST_PASSWORD }}"
+  store:
+    token: "{{ response.body.token }}"
+    user_id: "{{ response.body.user.id }}"
+```
+
+### Use Stored Values
+
+```yaml
+- name: "Get profile"
+  request:
+    url: "/users/{{ user_id }}"
+    headers:
+      Authorization: "Bearer {{ token }}"
+```
+
+### Dot Notation for Nested Data
+
+```yaml
+- store:
+    user:
+      factories.user:
+
+- name: "Access nested data"
+  request:
+    json:
+      name: "{{ user.name }}"
+      company: "{{ user.company.name }}"
+      # Arrays work too: user.posts.0.title
+```
+
+## Sharing Configuration
+
+Use `shared:` to apply configuration to multiple steps:
+
+```yaml
+- name: "Authenticated requests"
+  shared:
+    request:
+      headers:
+        Authorization: "Bearer {{ token }}"
+  steps:
+  - name: "Get profile"
+    request:
+      url: /me
+    # Has Authorization header
+
+  - name: "Update profile"
+    request:
+      url: /me
+      http_verb: PUT
       json:
-        id: 1
-        role: admin
-  - path: /users/999  # Overrides spec-level path
-    expect:
-      status: 404
+        name: "New Name"
+    # Also has Authorization header
 ```
 
-## Request Data
+## Dynamic Data
 
-Add query parameters and body data:
+### Faker
 
 ```yaml
-create_user:
-  path: /users
-  method: POST
-  query:  # or "params" if you prefer
-    team_id: 123
-  body:   # or "data" if you prefer
-    name: John Doe
-    email: john@example.com
-  expectations:
-  - expect:
-      status: 201
+- name: "Create user"
+  request:
+    json:
+      name: "{{ faker.name.name }}"
+      email: "{{ faker.internet.email }}"
+      bio: "{{ faker.lorem.paragraph }}"
 ```
 
-## Path Parameters
-
-Use placeholders for dynamic path parameters:
+### FactoryBot
 
 ```yaml
-show_user:
-  path: /users/{id}  # Use {id} or :id
-  query:
-    id: 1  # Replaces the placeholder
-  expectations:
-  - expect:
-      status: 200
+- store:
+    user: "{{ factories.user }}"
+
+- name: "Use factory data"
+  request:
+    json:
+      author_id: "{{ user.id }}"
+      company_id: "{{ user.company.id }}"
 ```
 
-## Named Expectations
-
-You can add names to your expectations to make them more readable and easier to target when running tests:
+## Organizing with Tags
 
 ```yaml
-create_user:
-  path: /users
-  method: POST
-  expectations:
-  - name: "Creates a user successfully"
-    expect:
-      status: 201
-  - name: "Validates required fields"
-    body: {}  # Empty body
-    expect:
-      status: 422
+- name: "Health check"
+  tags: [critical, monitoring]
+  request:
+    url: /health
+
+- name: "Admin operations"
+  tags: [admin]
+  steps:
+  - name: "List users"      # Inherits 'admin' tag
+    request:
+      url: /admin/users
 ```
 
-When running named expectations, reference them by name:
+Run selectively:
 
 ```bash
-spec_forge users:create_user:'POST /users - Creates a user successfully'
+spec_forge run --tags critical
+spec_forge run --skip-tags admin
 ```
 
-## Tests as Documentation Foundation
+## Including Other Files
 
-Your tests automatically become the foundation for OpenAPI documentation. The structure you define here - paths, methods, request/response examples, headers - gets captured and can be enhanced through configuration files to create professional API documentation.
+```yaml
+# blueprints/auth_setup.yml
+- name: "Login"
+  request:
+    url: /login
+    http_verb: POST
+    json:
+      email: "{{ email }}"
+      password: "{{ env.TEST_PASSWORD }}"
+  store:
+    token: "{{ response.body.token }}"
+```
 
-This means every test you write serves double duty: validating your API behavior and documenting how your API works.
+```yaml
+# blueprints/users.yml
+- store:
+    email: "admin@test.com"
+
+- include: auth_setup          # Steps are injected here
+
+- name: "Access protected route"
+  request:
+    url: /protected
+    headers:
+      Authorization: "Bearer {{ token }}"
+```
+
+## Lifecycle Hooks
+
+Run callbacks at specific points:
+
+```ruby
+# forge_helper.rb
+SpecForge.configure do |config|
+  config.register_callback(:seed_db) do |context|
+    seed_database
+  end
+  
+  config.register_callback(:cleanup) do |context|
+    cleanup_database
+  end
+end
+```
+
+```yaml
+- hook:
+    before_blueprint: seed_db
+    after_blueprint: cleanup
+
+- name: "Test with seeded data"
+  request:
+    url: /users
+```
+
+See [Callbacks](Callbacks) for full details.
+
+## Complete Example
+
+```yaml
+# spec_forge/blueprints/posts_workflow.yml
+
+- hook:
+    before_blueprint: seed_database
+
+- store:
+    user_email: "author@blog.com"
+
+# Login
+- name: "Authenticate"
+  request:
+    url: /auth/login
+    http_verb: POST
+    json:
+      email: "{{ user_email }}"
+      password: "{{ env.AUTHOR_PASSWORD }}"
+  expect:
+  - status: 200
+    json:
+      shape:
+        token: string
+  store:
+    token: "{{ response.body.token }}"
+
+# CRUD with shared auth
+- name: "Post operations"
+  tags: [posts]
+  shared:
+    request:
+      headers:
+        Authorization: "Bearer {{ token }}"
+  steps:
+  - name: "Create post"
+    request:
+      url: /posts
+      http_verb: POST
+      json:
+        title: "{{ faker.lorem.sentence }}"
+        published: false
+    expect:
+    - status: 201
+      json:
+        shape:
+          id: integer
+    store:
+      post_id: "{{ response.body.id }}"
+
+  - name: "Publish post"
+    request:
+      url: "/posts/{{ post_id }}"
+      http_verb: PUT
+      json:
+        published: true
+    expect:
+    - status: 200
+      json:
+        content:
+          published: true
+
+  - name: "Delete post"
+    tags: [destructive]
+    request:
+      url: "/posts/{{ post_id }}"
+      http_verb: DELETE
+    expect:
+    - status: 204
+```
+
+## Next Steps
+
+- **[Step Reference](Step-Reference)** — Complete configuration reference
+- **[Configuration](Configuration)** — Global variables, base URL, callbacks
+- **[Dynamic Features](Dynamic-Features)** — Faker, FactoryBot, transformations
+- **[RSpec Matchers](RSpec-Matchers)** — Matcher expressions for validation
+- **[Running Tests](Running-Tests)** — CLI options, filtering, verbosity
