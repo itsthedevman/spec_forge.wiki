@@ -1,192 +1,277 @@
-SpecForge offers several ways to make your tests more dynamic and data-driven.
+# Dynamic Features
 
-## Variables System
+SpecForge offers several ways to make your tests dynamic and data-driven through expressions, data generation, and variable management.
 
-### Local Variables
+## Expressions Overview
 
-Variables let you define and reuse values throughout your specs:
-
-```yaml
-list_posts:
-  variables:
-    author: factories.user
-    category_name: faker.lorem.word
-  query:
-    author_id: variables.author.id
-    category: variables.category_name
-  expectations:
-  - expect:
-      status: 200
-      json:
-        posts:
-          matcher.include:
-          - author:
-              id: variables.author.id
-              name: variables.author.name
-            category: variables.category_name
-```
-
-Variables can be defined at both the spec and expectation level, with expectation-level variables taking precedence.
-
-### Global Variables
-
-For data shared across multiple specs in a file, use global variables:
+Expressions are dynamic values evaluated at runtime using the `{{ }}` syntax:
 
 ```yaml
-global:
-  variables:
-    expected_status: 200
-    admin_role: "admin"
-
-list_users:
-  path: /users
-  expectations:
-    - expect:
-        status: global.variables.expected_status
-
-create_user:
-  path: /users
-  method: POST
-  body:
-    name: faker.name.name
-    role: global.variables.admin_role
-  expectations:
-    - expect:
-        status: 201
-        json:
-          role: global.variables.admin_role
+- name: "Create user"
+  request:
+    url: /users
+    http_verb: POST
+    json:
+      email: "{{ faker.internet.email }}"
+      role: "{{ default_role }}"
+  store:
+    user_id: "{{ response.body.id }}"
 ```
 
-See [Context System](Context-System.md#global-variables) for more details.
+See [Step Reference](Step-Reference) for the complete expression reference.
 
 ## Data Generation
 
 ### Using Faker
 
-Access any Faker method using the `faker` namespace:
+Access any Faker method using the `faker.` prefix:
 
 ```yaml
-create_user:
-  variables:
-    username: faker.internet.username
-    email: faker.internet.email
-    address:
-      street: faker.address.street_address
-      city: faker.address.city
-      state: faker.address.state
-      zip: faker.address.zip_code
-  body:
-    username: variables.username
-    email: variables.email
-    address: variables.address
+- name: "Create user with fake data"
+  request:
+    url: /users
+    http_verb: POST
+    json:
+      name: "{{ faker.name.name }}"
+      email: "{{ faker.internet.email }}"
+      phone: "{{ faker.phone_number.phone_number }}"
+      address:
+        street: "{{ faker.address.street_address }}"
+        city: "{{ faker.address.city }}"
+        state: "{{ faker.address.state }}"
+        zip: "{{ faker.address.zip_code }}"
+```
+
+#### Faker with Arguments
+
+When a Faker method needs arguments, use key position (no `{{ }}`):
+
+```yaml
+- store:
+    age:
+      faker.number.between:
+        from: 18
+        to: 65
+    price:
+      faker.number.decimal:
+        l_digits: 2
+        r_digits: 2
+
+- name: "Use generated values"
+  request:
+    url: /products
+    http_verb: POST
+    json:
+      price: "{{ price }}"
+      min_age: "{{ age }}"
+```
+
+#### Nested Faker Classes
+
+Faker's nested namespaces work naturally:
+
+```yaml
+- name: "Game-themed test data"
+  request:
+    url: /characters
+    http_verb: POST
+    json:
+      zelda_character: "{{ faker.games.zelda.character }}"
+      pokemon: "{{ faker.games.pokemon.name }}"
+      superhero: "{{ faker.superhero.name }}"
 ```
 
 ### Using Factories
 
-Generate test objects using FactoryBot through the `factories` namespace:
+Generate test objects using FactoryBot through the `factories.` prefix:
 
 ```yaml
-create_post:
-  variables:
-    user: factories.user
-    category: factories.category
-  body:
-    title: faker.lorem.sentence
-    content: faker.lorem.paragraphs
-    user_id: variables.user.id
-    category_id: variables.category.id
+- store:
+    user: "{{ factories.user }}"
+    admin: "{{ factories.user.admin }}"  # Using a trait
+
+- name: "Create post for user"
+  request:
+    url: /posts
+    http_verb: POST
+    json:
+      title: "{{ faker.lorem.sentence }}"
+      user_id: "{{ user.id }}"
 ```
 
-## Data Manipulation
+#### Factory Attributes
 
-### Transformations
-
-Transform data using built-in helpers:
+Access any attribute on a factory-created object:
 
 ```yaml
-create_user:
-  variables:
-    first_name: faker.name.first_name
-    last_name: faker.name.last_name
-    full_name:
-      transform.join:
-      - variables.first_name
-      - " "
-      - variables.last_name
-  body:
-    name: variables.full_name
-    email: faker.internet.email
+- store:
+    author: "{{ factories.user }}"
+
+- name: "Verify author data"
+  request:
+    url: "/users/{{ author.id }}"
+  expect:
+  - status: 200
+    json:
+      content:
+        name: "{{ author.name }}"
+        email: "{{ author.email }}"
 ```
 
-### Chaining
+See [Factory Support](Factory-Support) for factory configuration and advanced usage.
 
-Access nested attributes and methods through chaining:
+## Generating Arrays
+
+Use `generate.array` to create arrays of dynamic values:
 
 ```yaml
-list_posts:
-  variables:
-    # Factory chaining examples
-    owner: factories.user              # Creates a user
-    name: factories.user.name          # Gets just the name
-    company: variables.owner.company   # Access factory attributes
-
-    # Variable chaining for relationships
-    first_post: variables.user.posts.first
-
-    # You can use array indices directly
-    comment_author: variables.first_post.comments.2.author.name
-
-    # Faker method chaining
-    lowercase_email: faker.internet.email.downcase
-    title_name: faker.name.first_name.titleize
+- name: "Bulk create users"
+  request:
+    url: /users/bulk
+    http_verb: POST
+    json:
+      users:
+        generate.array:
+          size: 10
+          value:
+            name: "{{ faker.name.name }}"
+            email: "{{ faker.internet.email }}"
 ```
 
-## State Management
+### Using the Index Variable
 
-### Store Functionality
-
-Store and reference API responses between tests:
+Inside `generate.array`, the special `index` variable (0-based) is available:
 
 ```yaml
-create_user:
-  path: "/users"
-  method: post
-  body:
-    name: faker.name.name
-    email: faker.internet.email
-  store_as: new_user  # Store this response
-  expectations:
-  - expect:
-      status: 201
-
-get_user:
-  path: "/users/{id}"
-  query:
-    id: store.new_user.body.id  # Reference stored data
-  expectations:
-  - expect:
-      status: 200
-      json:
-        email: store.new_user.body.email
+- name: "Create numbered items"
+  request:
+    url: /items/bulk
+    http_verb: POST
+    json:
+      items:
+        generate.array:
+          size: 5
+          value:
+            position: "{{ index }}"
+            name: "Item {{ index }}"
 ```
 
-See [Context System](Context-System.md#the-store-system) for more details.
+This produces: `[{position: 0, name: "Item 0"}, {position: 1, name: "Item 1"}, ...]`
 
-## Variable Scope
+## Method Chaining
 
-Variables defined at the spec level are available to all expectations. Variables defined at the expectation level are only available to that expectation and override spec-level variables with the same name:
+Chain methods on any resolved value:
 
 ```yaml
-create_user:
-  variables:
-    email: faker.internet.email
-  expectations:
-  - expect:
-      status: 201
-  - variables:
-      email: invalid_email  # Overrides spec-level email
-    expect:
-      status: 422
+- store:
+    # Chain on faker results
+    lowercase_email: "{{ faker.internet.email.downcase }}"
+    uppercased_name: "{{ faker.name.name.upcase }}"
+    
+    # Chain on factory attributes
+    user: "{{ factories.user }}"
+    first_post_title: "{{ user.posts.first.title }}"
+    
+    # Array access with indices (zero-based)
+    second_comment: "{{ user.posts.0.comments.1.body }}"
 ```
 
-See [Context System](Context-System.md#variables-system) for more details.
+Chaining works on:
+- Faker results
+- Factory objects and their associations
+- Variables (including nested hashes and arrays)
+- Response data
+
+## Environment Variables
+
+Access environment variables with the `env.` prefix:
+
+```yaml
+- name: "Authenticated request"
+  request:
+    url: /admin/users
+    headers:
+      Authorization: "Bearer {{ env.API_TOKEN }}"
+      X-Api-Key: "{{ env.API_KEY }}"
+```
+
+This is useful for:
+- API tokens and secrets (keep out of version control)
+- Environment-specific configuration
+- CI/CD pipeline variables
+
+## Variables
+
+### Local Variables with `store:`
+
+Define variables for use in subsequent steps:
+
+```yaml
+- store:
+    base_email: "test@example.com"
+    default_role: "user"
+
+- name: "Create user"
+  request:
+    url: /users
+    http_verb: POST
+    json:
+      email: "{{ base_email }}"
+      role: "{{ default_role }}"
+```
+
+### Capturing Response Data
+
+When a step has `request:`, capture response values:
+
+```yaml
+- name: "Create user"
+  request:
+    url: /users
+    http_verb: POST
+    json:
+      name: "{{ faker.name.name }}"
+  store:
+    user_id: "{{ response.body.id }}"
+    user_email: "{{ response.body.email }}"
+
+- name: "Get created user"
+  request:
+    url: "/users/{{ user_id }}"
+  expect:
+  - status: 200
+    json:
+      content:
+        email: "{{ user_email }}"
+```
+
+### Global Variables
+
+Define variables in `forge_helper.rb` for use across all blueprints:
+
+```ruby
+SpecForge.configure do |config|
+  config.global_variables = {
+    api_version: "v1",
+    default_role: "user",
+    admin_email: "admin@test.com"
+  }
+end
+```
+
+```yaml
+- name: "Versioned API request"
+  request:
+    url: "/api/{{ api_version }}/users"
+    json:
+      role: "{{ default_role }}"
+```
+
+See [Context System](Context-System) for detailed coverage of variable scoping, shadowing, and the `store:` system.
+
+## Related Documentation
+
+- [Step Reference](Step-Reference) — Complete expression syntax
+- [Context System](Context-System) — Variable scoping and storage
+- [Factory Support](Factory-Support) — FactoryBot integration
+- [Factory Lists](Factory-Lists) — Creating multiple factory instances

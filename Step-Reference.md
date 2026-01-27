@@ -14,21 +14,104 @@ url: "/users/{{ user_id }}"
 token: "{{ response.body.auth_token }}"
 ```
 
-### Available Expressions
+### Expression Prefixes
 
-| Prefix | Purpose | Example |
-|--------|---------|---------|
-| `faker.` | Generate fake data | `{{ faker.name.name }}` |
-| `factories.` | FactoryBot objects | `{{ factories.user.id }}` |
-| `response.` | Current response data | `{{ response.body.id }}` |
-| `request.` | Current request data | `{{ request.url }}` |
-| `env.` | Environment variables | `{{ env.API_TOKEN }}` |
-| `kind_of.` | Type matchers | `{{ kind_of.integer }}` |
-| `matcher.` | RSpec matchers | Hash form only |
-| `be.` | Predicate matchers | Hash form only |
-| `generate.` | Data generation | Key position only |
+Each prefix has specific rules about where and how it can be used.
 
-Any variable not matching a prefix is looked up in local variables (from `store:`).
+**`faker.` — Generate fake data**
+
+```yaml
+# Value position (no arguments)
+email: "{{ faker.internet.email }}"
+name: "{{ faker.name.name }}"
+
+# Key position (with arguments)
+faker.number.between:
+  from: 1
+  to: 100
+```
+
+**`factories.` — FactoryBot objects**
+
+```yaml
+# Value position only
+user_id: "{{ factories.user.id }}"
+company: "{{ factories.user.company.name }}"
+```
+
+**`response.` and `request.` — Current request/response data**
+
+```yaml
+# Value position only (available during store: evaluation)
+store:
+  user_id: "{{ response.body.id }}"
+  location: "{{ response.headers.location }}"
+  endpoint: "{{ request.url }}"
+```
+
+**`env.` — Environment variables**
+
+```yaml
+# Value position only
+password: "{{ env.TEST_PASSWORD }}"
+api_key: "{{ env.API_KEY }}"
+```
+
+**`kind_of.` — Type matchers**
+
+```yaml
+# Value position only
+id: "{{ kind_of.integer }}"
+name: "{{ kind_of.string }}"
+metadata: "{{ kind_of.hash }}"
+```
+
+**`be.` — Predicate and comparison matchers**
+
+```yaml
+# Value position (no arguments)
+active: "{{ be.true }}"
+deleted: "{{ be.false }}"
+description: "{{ be.nil }}"
+tags: "{{ be.empty }}"
+
+# Hash form (with arguments)
+count:
+  be.greater_than: 0
+rating:
+  be.between: [1, 5]
+```
+
+**`matcher.` — RSpec matchers (always hash form)**
+
+```yaml
+# Hash form only
+tags:
+  matcher.include: "featured"
+email:
+  matcher.match: /@example\.com$/
+
+# Regex shorthand (no matcher. needed)
+email: /@example\.com$/
+```
+
+**`generate.` — Data generation (key position only)**
+
+```yaml
+# Key position only
+generate.array:
+  count: 3
+  value:
+    id: "{{ index }}"
+```
+
+**Plain variables — Local variable lookup**
+
+```yaml
+# Any name without a prefix looks up local variables (from store:)
+url: "/users/{{ user_id }}"
+token: "{{ auth_token }}"
+```
 
 ### Value Position vs Key Position
 
@@ -37,7 +120,7 @@ Any variable not matching a prefix is looked up in local variables (from `store:
 ```yaml
 email: "{{ faker.internet.email }}"
 id: "{{ user_id }}"
-status: "{{ kind_of.string }}"
+active: "{{ be.true }}"
 ```
 
 **Key position** (left side of `:`) — No `{{ }}`:
@@ -53,15 +136,15 @@ generate.array:
     id: "{{ index }}"
 ```
 
-### Matchers Require Hash Form
+### Matchers With Arguments
 
 Expressions do **not** support function arguments. For matchers that need arguments, use hash form:
 
 ```yaml
-# ❌ Wrong - no function calls in {{ }}
+# ❌ Wrong — no function calls in {{ }}
 count: "{{ be.greater_than(5) }}"
 
-# ✅ Right - use hash form
+# ✅ Right — use hash form
 count:
   be.greater_than: 5
 ```
@@ -73,37 +156,6 @@ tags: "{{ matcher.include('featured') }}"
 # ✅ Right
 tags:
   matcher.include: "featured"
-```
-
-### Common Matcher Examples
-
-**Comparison matchers:**
-
-```yaml
-count:
-  be.greater_than: 0
-score:
-  be.between: [1, 100]
-```
-
-**Content matchers:**
-
-```yaml
-tags:
-  matcher.include: "featured"
-email:
-  matcher.match: /@example\.com$/
-
-# Regex shorthand (no matcher.match needed)
-email: /@example\.com$/
-```
-
-**Type matchers (no arguments needed):**
-
-```yaml
-id: "{{ kind_of.integer }}"
-name: "{{ kind_of.string }}"
-data: "{{ kind_of.hash }}"
 ```
 
 ### Dot Notation

@@ -1,14 +1,16 @@
 # Documentation Generation
 
-SpecForge's documentation generation transforms your YAML tests into OpenAPI specifications. This guide covers the complete documentation workflow, from basic generation to advanced customization through the configuration system.
+SpecForge's documentation generation transforms your YAML blueprints into OpenAPI specifications. This guide covers the complete documentation workflow, from basic generation to advanced customization through the configuration system.
 
 > **Note**: SpecForge currently supports OpenAPI 3.0.x specifications. Support for OpenAPI 3.1+ is planned for future releases.
+
+> **Note**: The quality of auto-generated schemas and descriptions will improve in future updates. SpecForge 1.0 introduced response shape validation, which lays the groundwork for richer schema inference. For now, the configuration system lets you polish the generated output to production quality.
 
 ## Overview
 
 SpecForge's documentation generation follows this pipeline:
 
-1. **Test Execution**: Runs your SpecForge tests and captures successful results
+1. **Test Execution**: Runs your SpecForge blueprints and captures successful results
 2. **Data Extraction**: Extracts endpoints, request/response structures, and examples
 3. **OpenAPI Generation**: Creates base OpenAPI specification from test data
 4. **Configuration Enhancement**: Applies your custom configs to enhance the generated spec
@@ -20,7 +22,7 @@ The result is a complete OpenAPI specification that combines the structure disco
 
 ### Generate Documentation
 
-Create OpenAPI specifications from your tests:
+Create OpenAPI specifications from your blueprints:
 
 ```bash
 spec_forge docs                    # Smart caching (default)
@@ -87,7 +89,7 @@ spec_forge/
             └── any-name.yml          #   (no nested key magic)
 ```
 
-Only `paths/` and `components/` directories get special treatment. Everything else is just for organization - you can split your root config across multiple files or organize component files however makes sense for your project.
+Only `paths/` and `components/` directories get special treatment. Everything else is just for organization — you can split your root config across multiple files or organize component files however makes sense for your project.
 
 ### Root Configuration
 
@@ -280,81 +282,59 @@ schemas:
           properties:
             field:
               type: string
-              example: "email"
+              description: "Field that failed validation"
             message:
               type: string
-              example: "Email format is invalid"
+              description: "Validation error message"
 ```
 
-### Security Configuration
+### Security Schemes
 
-Define authentication schemes:
+Define authentication methods:
 
 ```yaml
-# spec_forge/openapi/config/components/security_schemes.yml
+# spec_forge/openapi/config/components/security.yml
 securitySchemes:
   bearerAuth:
     type: http
     scheme: bearer
     bearerFormat: JWT
-    description: |
-      JWT token authentication. Include the token in the Authorization
-      header as: `Bearer <token>`
-
+    description: "JWT token authentication"
   apiKey:
     type: apiKey
     in: header
     name: X-API-Key
-    description: |
-      API key authentication for server-to-server requests.
+    description: "API key for service-to-service calls"
 ```
 
-## How Configuration Merges with Generated Data
+## How Merging Works
 
-SpecForge merges your configuration with generated data using this precedence:
+SpecForge deep-merges your configuration with the generated specification. Your config values override generated ones at matching paths.
 
-1. **Generated Structure**: SpecForge creates the basic OpenAPI structure from your tests
-2. **Configuration Enhancement**: Your config files add or override specific details
-3. **Final Output**: The merged result becomes your OpenAPI specification
-
-### Example Merge Process
-
-Given this test:
-
-```yaml
-# spec_forge/specs/users.yml
-list_users:
-  path: /users
-  expectations:
-  - expect:
-      status: 200
-      json:
-        users:
-        - id: kind_of.integer
-          name: kind_of.string
-```
-
-SpecForge generates this basic structure:
+**Generated from tests:**
 
 ```yaml
 /users:
   get:
+    summary: "GET /users"              # Auto-generated placeholder
+    description: ""                     # Empty
     responses:
       "200":
-        description: ""
+        description: ""                 # Empty
         content:
           application/json:
             schema:
-              type: object
+              type: object              # Inferred from response
+            examples:
+              example1:                 # Real test data
+                value:
+                  users: [...]
     security: []
-    tags: []
-    summary: "List users"
-    description: ""
-    operationId: "listUsers1234"  # Auto-generated unique ID
+    operationId: "listUsers1234"        # Auto-unique
     parameters: []
 ```
 
-Your configuration in `config/paths/users.yml`:
+**Your configuration:**
 
 ```yaml
 /users:
@@ -385,7 +365,7 @@ Your configuration in `config/paths/users.yml`:
                     $ref: "#/components/schemas/User"
 ```
 
-Final merged output:
+**Final merged output:**
 
 ```yaml
 /users:
@@ -420,19 +400,21 @@ Final merged output:
 
 ## Advanced Customization
 
-### Excluding Tests from Documentation
+### Excluding Steps from Documentation
 
-Use the `documentation: false` flag to exclude specific tests:
+Use `documentation: false` to exclude specific steps from the generated docs while still running them as tests:
 
 ```yaml
-# This test runs but doesn't appear in documentation
-internal_health_check:
-  path: /internal/health
+# This step runs but doesn't appear in documentation
+- name: "Internal health check"
   documentation: false
-  expectations:
-  - expect:
-      status: 200
+  request:
+    url: /internal/health
+  expect:
+  - status: 200
 ```
+
+This is useful for setup steps, internal endpoints, or test scaffolding that shouldn't be part of your public API docs.
 
 ### Custom Examples
 
@@ -466,20 +448,23 @@ Write tests that cover the scenarios you want documented:
 
 ```yaml
 # Good: Covers both success and error cases
-create_user:
-  path: /users
-  method: post
-  expectations:
-  - name: "Successful creation"
-    body:
-      name: faker.name.name
-      email: faker.internet.email
-    expect:
-      status: 201
-  - name: "Missing required fields"
-    body: {}
-    expect:
-      status: 422
+- name: "Create user - success"
+  request:
+    url: /users
+    http_verb: POST
+    json:
+      name: "{{ faker.name.name }}"
+      email: "{{ faker.internet.email }}"
+  expect:
+  - status: 201
+
+- name: "Create user - missing fields"
+  request:
+    url: /users
+    http_verb: POST
+    json: {}
+  expect:
+  - status: 422
 ```
 
 ### Configuration Organization
@@ -540,19 +525,20 @@ SpecForge uses intelligent caching to avoid re-running tests when only viewing o
 ### Cache Behavior
 
 ```bash
-spec_forge docs              # Uses cache if spec files haven't changed
+spec_forge docs              # Uses cache if blueprint files haven't changed
 spec_forge docs --fresh      # Forces test re-execution
 ```
 
-The cache is invalidated when spec files are modified. Configuration and factory files don't affect cache validity since they don't impact test execution.
+The cache is invalidated when blueprint files are modified. Configuration and factory files don't affect cache validity since they don't impact test execution.
 
 ### Cache Location
 
 Cache files are stored in:
+
 ```
 spec_forge/openapi/generated/.cache/
 ├── endpoints.yml    # Extracted test data
-└── specs.yml        # Spec file modification times
+└── blueprints.yml   # Blueprint file modification times
 ```
 
 ## Troubleshooting
@@ -609,6 +595,7 @@ spec_forge docs --format json     # JSON output
 ```
 
 The generated files are saved to:
+
 ```
 spec_forge/openapi/generated/
 ├── openapi.yml      # YAML format
@@ -632,3 +619,10 @@ This creates deployment-ready OpenAPI specifications that you can:
 - Deploy to documentation hosting services
 
 The combination of working tests and professional documentation makes SpecForge an excellent choice for API-first development workflows where documentation accuracy is critical.
+
+## Related Documentation
+
+- [Writing Tests](Writing-Tests) — Blueprint syntax and structure
+- [Step Reference](Step-Reference) — Complete step configuration options
+- [Running Tests](Running-Tests) — CLI commands and options
+- [Configuration](Configuration) — Global settings and setup
