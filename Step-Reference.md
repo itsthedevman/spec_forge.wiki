@@ -400,183 +400,103 @@ expect:
 
 ## JSON Validation
 
-Three modes for validating JSON responses. Use `shape:` for most cases.
+Three modes for validating JSON responses. For detailed examples, patterns, and edge cases, see [Validating Responses](Validating-Responses).
 
-### Simple Form: `shape:`
+| Mode | Purpose | Expressions? |
+|------|---------|--------------|
+| `shape:` | Type checking | No — types only |
+| `schema:` | Explicit structure control | No — types only |
+| `content:` | Value matching | Yes |
 
-Validates field types. Only accepts type names — expressions like `{{ kind_of.integer }}` are **not** supported here.
+### `shape:` — Type Checking
 
-**Object validation:**
+Validates field types. Use this for most cases.
 
 ```yaml
-# Response: {"id": 123, "email": "alice@test.com", "active": true}
+# Response: {"id": 123, "name": "Alice", "active": true}
 json:
   shape:
     id: integer
-    email: string
+    name: string
     active: boolean
 ```
 
-**Nested object:**
+**Arrays:** A single-item array means "all elements match this pattern":
 
 ```yaml
-# Response: {"id": 1, "user": {"name": "Alice", "role": "admin"}}
-json:
-  shape:
-    id: integer
-    user:
-      name: string
-      role: string
-```
-
-**Array of objects:**
-
-```yaml
-# Response: [{"id": 1, "name": "Alice"}, {"id": 2, "name": "Bob"}]
+# Response: [{"id": 1}, {"id": 2}, {"id": 3}]
 json:
   shape:
     - id: integer
-      name: string
 ```
 
-**Important — Array behavior is context-sensitive:**
-- **Single item** = Pattern (all elements must match)
-- **Multiple items** = Positional (element N matches pattern N)
+**Type flags:**
+
+| Flag | Meaning | Example |
+|------|---------|---------|
+| `?` | Nullable (value can be null) | `?string` |
+| `*` | Optional (key can be missing) | `*string` |
 
 ```yaml
-# Pattern: ALL items must have id and name
-# Response: [{"id": 1, "name": "A"}, {"id": 2, "name": "B"}, ...]
 json:
   shape:
-    - id: integer
-      name: string
-
-# Positional: First element has id, second has count
-# Response: [{"id": 1}, {"count": 5}]
-json:
-  shape:
-    - id: integer
-    - count: integer
-```
-
-**Array of primitives:**
-
-```yaml
-# Response: {"tags": ["ruby", "api", "testing"]}
-json:
-  shape:
-    tags: [string]
-```
-
-**Nullable fields:**
-
-```yaml
-# Response: {"id": 1, "nickname": null, "metadata": null}
-json:
-  shape:
-    id: integer
-    nickname: ?string      # String or null
-    metadata: ?hash        # Hash or null
+    id: integer           # Required, non-null
+    deleted_at: ?string   # Required, nullable
+    nickname: *string     # Optional, non-null
+    bio: *?string         # Optional, nullable
 ```
 
 **Available types:**
 
 | Type | Aliases | Matches |
 |------|---------|---------|
-| `string` | - | String |
-| `integer` | - | Integer |
-| `float` | - | Float |
+| `string` | — | String |
+| `integer` | — | Integer |
+| `float` | — | Float |
 | `number` | `numeric` | Integer or Float |
 | `boolean` | `bool` | true/false |
 | `hash` | `object` | Hash/Object |
-| `array` | - | Array |
+| `array` | — | Array |
 | `nil` | `null` | nil/null |
-
-Prefix any type with `?` to make it nullable.
 
 ---
 
-### Advanced Form: `schema:`
+### `schema:` — Explicit Structure
 
-Explicit structure control for edge cases. Only accepts type names — expressions are **not** supported.
-
-**Note:** If both `shape:` and `schema:` are defined, `shape:` is ignored.
-
-**Positional/tuple array:**
+Use when you need precise control, especially for positional/tuple arrays or union types.
 
 ```yaml
 # Response: [200, "OK", {"success": true}]
+# A tuple where position matters
 json:
   schema:
     type: array
     structure:
-      - integer       # Index 0
-      - string        # Index 1
-      - hash          # Index 2
+      - integer    # Index 0
+      - string     # Index 1
+      - hash       # Index 2
 ```
 
-**Understanding `structure` vs `pattern`:**
+Key distinction:
+- `structure` — Positional (element N matches item N)
+- `pattern` — Repeating (all elements match same schema)
 
-`structure` — Defines hash keys OR positional array elements:
+Schema supports `optional:`, `nullable:`, and union types:
 
 ```yaml
-# Hash structure: keys map to types
-# Response: {"id": 1, "name": "Alice", "meta": {"created": "2024-01-01"}}
 json:
   schema:
     type: hash
     structure:
-      id: integer
-      name: string
-      meta:
-        type: hash
-        structure:
-          created: string
-
-# Array structure: positional matching
-# Response: [100, "status", {"ok": true}]
-json:
-  schema:
-    type: array
-    structure:
-      - integer
-      - string
-      - hash
+      bio:
+        type: string
+        optional: true
+        nullable: true
+      value:
+        type: [string, integer]    # Union type
 ```
 
-`pattern` — Repeating element pattern (all elements must match):
-
-```yaml
-# Response: [{"id": 1}, {"id": 2}, {"id": 3}]
-json:
-  schema:
-    type: array
-    pattern:
-      type: hash
-      structure:
-        id: integer
-```
-
-**Nested example:**
-
-```yaml
-# Response: {"users": [{"id": 1, "name": "Alice"}, {"id": 2, "name": "Bob"}]}
-json:
-  schema:
-    type: hash
-    structure:
-      users:
-        type: array
-        pattern:
-          type: hash
-          structure:
-            id: integer
-            name: string
-```
-
-**Key difference:**
-- `structure` on array = positional (element 0, 1, 2...)
-- `pattern` on array = repeating (all match same schema)
+See [Validating Responses](Validating-Responses#schema-validation) for nested structures and more examples.
 
 ---
 
@@ -585,37 +505,13 @@ json:
 Validates specific values. Supports expressions and matchers.
 
 ```yaml
-# Response: {"status": "active", "role": "admin", "id": 42}
 json:
   content:
     status: "active"
     role: "{{ expected_role }}"
-    id: "{{ user_id }}"
-```
-
-**With matchers:**
-
-```yaml
-json:
-  content:
-    email:
-      matcher.match: /@example\.com$/
-    tags:
-      matcher.include: "featured"
+    email: /@company\.com$/
     count:
       be.greater_than: 0
-```
-
-**Array content:**
-
-```yaml
-# Response: [{"id": 1, "name": "Alice"}, {"id": 2, "name": "Bob"}]
-json:
-  content:
-    - id: 1
-      name: "Alice"
-    - id: 2
-      name: "Bob"
 ```
 
 **Combine with shape:**
