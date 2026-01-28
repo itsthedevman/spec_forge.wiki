@@ -326,7 +326,7 @@ json:
     name: string
     email: string
     tags: [string]        # Array of strings
-    metadata: ?hash       # Optional/nullable
+    metadata: ?hash       # Nullable
 ```
 
 **`content:` - Exact value matching**
