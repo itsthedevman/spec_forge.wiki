@@ -18,7 +18,7 @@ token: "{{ response.body.auth_token }}"
 
 Each prefix has specific rules about where and how it can be used.
 
-**`faker.` — Generate fake data**
+**`faker.` -- Generate fake data**
 
 ```yaml
 # Value position (no arguments)
@@ -31,7 +31,7 @@ faker.number.between:
   to: 100
 ```
 
-**`factories.` — FactoryBot objects**
+**`factories.` -- FactoryBot objects**
 
 ```yaml
 # Value position only
@@ -39,7 +39,7 @@ user_id: "{{ factories.user.id }}"
 company: "{{ factories.user.company.name }}"
 ```
 
-**`response.` and `request.` — Current request/response data**
+**`response.` and `request.` -- Current request/response data**
 
 ```yaml
 # Value position only (available during store: evaluation)
@@ -49,7 +49,7 @@ store:
   endpoint: "{{ request.url }}"
 ```
 
-**`env.` — Environment variables**
+**`env.` -- Environment variables**
 
 ```yaml
 # Value position only
@@ -57,7 +57,7 @@ password: "{{ env.TEST_PASSWORD }}"
 api_key: "{{ env.API_KEY }}"
 ```
 
-**`kind_of.` — Type matchers**
+**`kind_of.` -- Type matchers**
 
 ```yaml
 # Value position only
@@ -66,7 +66,7 @@ name: "{{ kind_of.string }}"
 metadata: "{{ kind_of.hash }}"
 ```
 
-**`be.` — Predicate and comparison matchers**
+**`be.` -- Predicate and comparison matchers**
 
 ```yaml
 # Value position (no arguments)
@@ -82,7 +82,7 @@ rating:
   be.between: [1, 5]
 ```
 
-**`matcher.` — RSpec matchers (always hash form)**
+**`matcher.` -- RSpec matchers (always hash form)**
 
 ```yaml
 # Hash form only
@@ -95,7 +95,7 @@ email:
 email: /@example\.com$/
 ```
 
-**`generate.` — Data generation (key position only)**
+**`generate.` -- Data generation (key position only)**
 
 ```yaml
 # Key position only
@@ -105,7 +105,7 @@ generate.array:
     id: "{{ index }}"
 ```
 
-**Plain variables — Local variable lookup**
+**Plain variables -- Local variable lookup**
 
 ```yaml
 # Any name without a prefix looks up local variables (from store:)
@@ -115,7 +115,7 @@ token: "{{ auth_token }}"
 
 ### Value Position vs Key Position
 
-**Value position** (right side of `:`) — Use `{{ }}`:
+**Value position** (right side of `:`) -- Use `{{ }}`:
 
 ```yaml
 email: "{{ faker.internet.email }}"
@@ -123,7 +123,7 @@ id: "{{ user_id }}"
 active: "{{ be.true }}"
 ```
 
-**Key position** (left side of `:`) — No `{{ }}`:
+**Key position** (left side of `:`) -- No `{{ }}`:
 
 ```yaml
 faker.number.between:
@@ -141,19 +141,19 @@ generate.array:
 Expressions do **not** support function arguments. For matchers that need arguments, use hash form:
 
 ```yaml
-# ❌ Wrong — no function calls in {{ }}
+# Wrong -- no function calls in {{ }}
 count: "{{ be.greater_than(5) }}"
 
-# ✅ Right — use hash form
+# Right -- use hash form
 count:
   be.greater_than: 5
 ```
 
 ```yaml
-# ❌ Wrong
+# Wrong
 tags: "{{ matcher.include('featured') }}"
 
-# ✅ Right
+# Right
 tags:
   matcher.include: "featured"
 ```
@@ -404,11 +404,11 @@ Three modes for validating JSON responses. For detailed examples, patterns, and 
 
 | Mode | Purpose | Expressions? |
 |------|---------|--------------|
-| `shape:` | Type checking | No — types only |
-| `schema:` | Explicit structure control | No — types only |
+| `shape:` | Type checking | No -- types only |
+| `schema:` | Explicit structure control | No -- types only |
 | `content:` | Value matching | Yes |
 
-### `shape:` — Type Checking
+### `shape:` -- Type Checking
 
 Validates field types. Use this for most cases.
 
@@ -450,18 +450,18 @@ json:
 
 | Type | Aliases | Matches |
 |------|---------|---------|
-| `string` | — | String |
-| `integer` | — | Integer |
-| `float` | — | Float |
+| `string` | -- | String |
+| `integer` | -- | Integer |
+| `float` | -- | Float |
 | `number` | `numeric` | Integer or Float |
 | `boolean` | `bool` | true/false |
 | `hash` | `object` | Hash/Object |
-| `array` | — | Array |
+| `array` | -- | Array |
 | `nil` | `null` | nil/null |
 
 ---
 
-### `schema:` — Explicit Structure
+### `schema:` -- Explicit Structure
 
 Use when you need precise control, especially for positional/tuple arrays or union types.
 
@@ -478,8 +478,8 @@ json:
 ```
 
 Key distinction:
-- `structure` — Positional (element N matches item N)
-- `pattern` — Repeating (all elements match same schema)
+- `structure` -- Positional (element N matches item N)
+- `pattern` -- Repeating (all elements match same schema)
 
 Schema supports `optional:`, `nullable:`, and union types:
 
@@ -500,7 +500,7 @@ See [Validating Responses](Validating-Responses#schema-validation) for nested st
 
 ---
 
-### `content:` — Value Matching
+### `content:` -- Value Matching
 
 Validates specific values. Supports expressions and matchers.
 
@@ -527,7 +527,7 @@ json:
 
 ---
 
-### `size:` — Collection Size
+### `size:` -- Collection Size
 
 ```yaml
 # Exactly 10 items
@@ -570,11 +570,11 @@ When a step has `request:`, SpecForge temporarily adds `request` and `response` 
     location: "{{ response.headers.location }}"
 ```
 
-These exist only during `store:` evaluation — they're removed after the step completes.
+These exist only during `store:` evaluation -- they're removed after the step completes.
 
 ### Reserved Variable Names
 
-`request`, `response`, and `index` are reserved. If you define them, they will be overwritten when SpecForge needs them, then deleted — your values are **not** restored.
+`request`, `response`, and `index` are reserved. If you define them, they will be overwritten when SpecForge needs them, then deleted -- your values are **not** restored.
 
 ---
 
@@ -688,12 +688,12 @@ The `include:` option injects steps from other blueprints at load-time.
 - store:
     email: "admin@example.com"
 
-# ↓ Injected from auth_setup.yml
+# Injected from auth_setup.yml
 - name: "Login"
   request:
     url: /auth/login
     ...
-# ↑ End included content
+# End included content
 
 - name: "Protected request"
   ...
@@ -709,22 +709,30 @@ The `include:` option injects steps from other blueprints at load-time.
 
 ### Restrictions
 
-`include:` cannot combine with other step configuration:
+`include:` cannot combine with other step configuration (like `request`, `store`, `hook`, etc.):
 
 ```yaml
-# ❌ Wrong
+# Wrong
 - include: auth_setup
   request:
     headers:
       X-Custom: "value"
 
-# ✅ Right - wrap in steps
-- steps:
+# Right - use shared: for inheritance
+- shared:
+    request:
+      headers:
+        X-Custom: "value"
+  steps:
   - include: auth_setup
   - name: "More steps"
     request:
       url: /more
 ```
+
+**Why this restriction exists:** The `shared:` wrapper makes inheritance explicit — anything in `shared:` cascades down, everything else stays put. This avoids ambiguity about what gets passed to nested steps.
+
+Use `shared:` with `steps:` when you need included steps to inherit configuration.
 
 ---
 
@@ -815,8 +823,8 @@ shared:
 
 | Mode | Purpose | Supports Expressions? |
 |------|---------|----------------------|
-| `shape:` | Type checking | No — types only |
-| `schema:` | Explicit structure | No — types only |
+| `shape:` | Type checking | No -- types only |
+| `schema:` | Explicit structure | No -- types only |
 | `content:` | Value matching | Yes |
 
 ### Matchers (hash form)
@@ -830,6 +838,6 @@ field:
 
 ### Reserved Variables
 
-- `request` — Set during request steps
-- `response` — Set during request steps
-- `index` — Set during `generate.array`
+- `request` -- Set during request steps
+- `response` -- Set during request steps
+- `index` -- Set during `generate.array`

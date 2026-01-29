@@ -94,24 +94,24 @@ Understanding the project structure will help you contribute more effectively:
 
 ### Key Directories
 
-- **`lib/spec_forge/attribute/`** — Expression handling (Faker, Factory, Variable, Matcher, etc.)
-- **`lib/spec_forge/forge/`** — Core execution engine, actions, and runner
-- **`lib/spec_forge/loader/`** — Blueprint loading and step processing
-- **`lib/spec_forge/normalizers/`** — YAML schema definitions for validation
-- **`lib/spec_forge/documentation/`** — OpenAPI generation pipeline
+- **`lib/spec_forge/attribute/`** -- Expression handling (Faker, Factory, Variable, Matcher, etc.)
+- **`lib/spec_forge/forge/`** -- Core execution engine, actions, and runner
+- **`lib/spec_forge/loader/`** -- Blueprint loading and step processing
+- **`lib/spec_forge/normalizers/`** -- YAML schema definitions for validation
+- **`lib/spec_forge/documentation/`** -- OpenAPI generation pipeline
 
 ## Testing
 
 Make sure your changes pass all existing tests. Add new tests for:
 
-1. **Bug fixes** — to prevent regression
-2. **New features** — to ensure correct behavior
-3. **Edge cases** — to handle unexpected scenarios
+1. **Bug fixes** -- to prevent regression
+2. **New features** -- to ensure correct behavior
+3. **Edge cases** -- to handle unexpected scenarios
 
 ### Test Organization
 
-- **Unit tests** (`spec/lib/`) — Test individual classes, mirrors `lib/` structure
-- **Fixtures** (`spec/fixtures/`) — YAML files for testing normalization and loading
+- **Unit tests** (`spec/lib/`) -- Test individual classes, mirrors `lib/` structure
+- **Fixtures** (`spec/fixtures/`) -- YAML files for testing normalization and loading
 
 ## Getting Started With Development
 

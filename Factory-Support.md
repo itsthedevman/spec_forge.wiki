@@ -185,10 +185,10 @@ Control how factories create objects using hash form:
 ```
 
 **Available strategies:**
-- `create` (default) — Persists to database
-- `build` — Instantiates without saving
-- `build_stubbed` / `stubbed` — Creates a stubbed instance
-- `attributes_for` — Returns a hash of attributes
+- `create` (default) -- Persists to database
+- `build` -- Instantiates without saving
+- `build_stubbed` / `stubbed` -- Creates a stubbed instance
+- `attributes_for` -- Returns a hash of attributes
 
 ## Using Traits
 
@@ -246,6 +246,6 @@ Navigate factory associations naturally:
 
 ## Related Documentation
 
-- [Factory Lists](Factory-Lists) — Creating multiple factory instances
-- [Dynamic Features](Dynamic-Features) — Using factories with other expressions
-- [Configuration](Configuration) — Factory path configuration
+- [Factory Lists](Factory-Lists) -- Creating multiple factory instances
+- [Dynamic Features](Dynamic-Features) -- Using factories with other expressions
+- [Configuration](Configuration) -- Factory path configuration

@@ -44,7 +44,9 @@ Access them with `{{ variable_name }}`:
 
 ## Local Variables
 
-Local variables are defined with `store:` and scoped to the current blueprint:
+Local variables are defined with `store:` and scoped to the current blueprint.
+
+> ⚠️ **Reserved Names:** Don't use `request`, `response`, or `index` as variable names -- SpecForge overwrites these during execution and your values will be permanently lost. See [Reserved Variable Names](#reserved-variable-names) for details.
 
 ```yaml
 - store:
@@ -62,7 +64,7 @@ Local variables are defined with `store:` and scoped to the current blueprint:
 
 ### Capturing Response Values
 
-When a step has `request:`, SpecForge temporarily makes `request` and `response` available:
+When a step has `request:`, SpecForge sets `request` and `response` variables that remain available for the rest of that step:
 
 ```yaml
 - name: "Create user"
@@ -81,7 +83,7 @@ When a step has `request:`, SpecForge temporarily makes `request` and `response`
     url: "/users/{{ user_id }}"
 ```
 
-**Important:** `request` and `response` only exist during `store:` evaluation for that step. They're removed immediately after.
+**Lifecycle:** `request` and `response` are available during `expect:`, `store:`, and `after_step` hooks for that step. They're cleared after the step fully completes -- you cannot access a previous step's response directly.
 
 ### Updating Variables
 
@@ -133,7 +135,7 @@ This means local variables can **shadow** global ones:
       Authorization: "Bearer {{ api_token }}"  # "local_override"
 ```
 
-**Shadowing is scoped to the blueprint** — other blueprints still see the original global value.
+**Shadowing is scoped to the blueprint** -- other blueprints still see the original global value.
 
 ## Reserved Variable Names
 
@@ -145,10 +147,10 @@ These names are reserved and will be overwritten when SpecForge needs them:
 | `response` | Step has `request:` | Response status, headers, body |
 | `index` | Inside `generate.array` | Current array index |
 
-**Warning:** If you store values in these names, they will be overwritten and then deleted — your original values are **not** restored.
+**Warning:** If you store values in these names, they will be overwritten and then deleted -- your original values are **not** restored.
 
 ```yaml
-# ❌ Don't do this - will be lost
+# [x] Don't do this - will be lost
 - store:
     response: "my value"
 
@@ -223,7 +225,7 @@ Each blueprint starts with a clean local variable slate:
       Authorization: "{{ token }}"  # Error: token not defined
 ```
 
-Global variables are the exception — they're available everywhere.
+Global variables are the exception -- they're available everywhere.
 
 ## Practical Patterns
 
@@ -311,6 +313,6 @@ In the debugger, access `context.variables` to see all current values.
 
 ## Related Documentation
 
-- [Configuration](Configuration) — Global variables setup
-- [Step Reference](Step-Reference) — `store:` syntax details
-- [Debugging](Debugging) — Inspecting variable state
+- [Configuration](Configuration) -- Global variables setup
+- [Step Reference](Step-Reference) -- `store:` syntax details
+- [Debugging](Debugging) -- Inspecting variable state

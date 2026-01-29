@@ -147,8 +147,8 @@ end
 ```
 
 **The `context` parameter** provides access to:
-- `context.variables` — Current variable state
-- `context.step` — Current step being executed (when applicable)
+- `context.variables` -- Current variable state
+- `context.step` -- Current step being executed (when applicable)
 
 Use callbacks in blueprints with `call:` or `hook:`:
 
@@ -190,9 +190,9 @@ end
 ```
 
 Available lifecycle events:
-- `before_forge` / `after_forge` — Once per test run
-- `before_blueprint` / `after_blueprint` — Per blueprint file
-- `before_step` / `after_step` — Per step
+- `before_forge` / `after_forge` -- Once per test run
+- `before_blueprint` / `after_blueprint` -- Per blueprint file
+- `before_step` / `after_step` -- Per step
 
 You can also define inline hooks:
 
@@ -308,7 +308,7 @@ end
 
 ## Related Documentation
 
-- [Context System](Context-System) — Variables and data flow
-- [Callbacks](Callbacks) — Lifecycle hooks in depth
-- [Factory Support](Factory-Support) — FactoryBot integration
-- [Debugging](Debugging) — Debug techniques
+- [Context System](Context-System) -- Variables and data flow
+- [Callbacks](Callbacks) -- Lifecycle hooks in depth
+- [Factory Support](Factory-Support) -- FactoryBot integration
+- [Debugging](Debugging) -- Debug techniques

@@ -354,8 +354,8 @@ See [Callbacks](Callbacks) for full details.
 
 ## Next Steps
 
-- **[Step Reference](Step-Reference)** — Complete configuration reference
-- **[Configuration](Configuration)** — Global variables, base URL, callbacks
-- **[Dynamic Features](Dynamic-Features)** — Faker, FactoryBot, transformations
-- **[RSpec Matchers](RSpec-Matchers)** — Matcher expressions for validation
-- **[Running Tests](Running-Tests)** — CLI options, filtering, verbosity
+- **[Step Reference](Step-Reference)** -- Complete configuration reference
+- **[Configuration](Configuration)** -- Global variables, base URL, callbacks
+- **[Dynamic Features](Dynamic-Features)** -- Faker, FactoryBot, transformations
+- **[RSpec Matchers](RSpec-Matchers)** -- Matcher expressions for validation
+- **[Running Tests](Running-Tests)** -- CLI options, filtering, verbosity

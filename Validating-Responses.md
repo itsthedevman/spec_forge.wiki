@@ -18,7 +18,7 @@ You can combine `shape:` and `content:` in the same expectation. If you define b
 
 ## Shape Validation
 
-`shape:` is the workhorse — use it for most type validation. It accepts only type names, not expressions.
+`shape:` is the workhorse -- use it for most type validation. It accepts only type names, not expressions.
 
 ### Basic Objects
 
@@ -127,29 +127,29 @@ json:
 
 | Syntax | Key Missing | Value Null | Value Present |
 |--------|-------------|------------|---------------|
-| `string` | ❌ Fail | ❌ Fail | ✅ Pass |
-| `?string` | ❌ Fail | ✅ Pass | ✅ Pass |
-| `*string` | ✅ Pass | ❌ Fail | ✅ Pass |
-| `*?string` | ✅ Pass | ✅ Pass | ✅ Pass |
+| `string` | [x] Fail | [x] Fail | [ok] Pass |
+| `?string` | [x] Fail | [ok] Pass | [ok] Pass |
+| `*string` | [ok] Pass | [x] Fail | [ok] Pass |
+| `*?string` | [ok] Pass | [ok] Pass | [ok] Pass |
 
 ### Available Types
 
 | Type | Aliases | Matches |
 |------|---------|---------|
-| `string` | — | String |
-| `integer` | — | Integer |
-| `float` | — | Float |
+| `string` | -- | String |
+| `integer` | -- | Integer |
+| `float` | -- | Float |
 | `number` | `numeric` | Integer or Float |
 | `boolean` | `bool` | true/false |
 | `hash` | `object` | Hash/Object |
-| `array` | — | Array |
+| `array` | -- | Array |
 | `nil` | `null` | nil/null |
 
 ---
 
 ## Schema Validation
 
-`schema:` provides explicit structure control. Use it when you need precision that `shape:` can't express — or when you prefer verbose clarity.
+`schema:` provides explicit structure control. Use it when you need precision that `shape:` can't express -- or when you prefer verbose clarity.
 
 ### When to Use Schema
 
@@ -163,8 +163,8 @@ Most cases work fine with `shape:`. Reach for `schema:` when:
 
 This is the key concept:
 
-- **`structure`** — Positional. Element 0 matches item 0, element 1 matches item 1, etc.
-- **`pattern`** — Repeating. Every element matches the same schema.
+- **`structure`** -- Positional. Element 0 matches item 0, element 1 matches item 1, etc.
+- **`pattern`** -- Repeating. Every element matches the same schema.
 
 ### Positional Arrays (Tuples)
 
@@ -265,7 +265,7 @@ json:
 
 ### Union Types
 
-Schema supports union types — a field that can be one of several types. Use an array for `type:` (or the alias `types:`):
+Schema supports union types -- a field that can be one of several types. Use an array for `type:` (or the alias `types:`):
 
 ```yaml
 # Response: {"id": 1, "value": "hello"}
@@ -288,7 +288,7 @@ json:
         types: [string, integer, nil]
 ```
 
-This is schema-only — `shape:` can't express union types since arrays are already used for positional/pattern validation.
+This is schema-only -- `shape:` can't express union types since arrays are already used for positional/pattern validation.
 
 ### Deeply Nested Structures
 
@@ -372,7 +372,7 @@ json:
 
 ```yaml
 # Response: {"id": 1, "name": "Alice", "email": "...", "created_at": "..."}
-# This passes — we only check status
+# This passes -- we only check status
 json:
   content:
     status: "active"
@@ -514,6 +514,55 @@ json:
 
 ---
 
+## Understanding Failure Messages
+
+When validation fails, SpecForge shows what went wrong with enough context to fix it. Here's what different failures look like:
+
+**Type mismatch:**
+```
+JSON shape
+  .user.id: expected Integer, got String
+    actual: "42"
+```
+
+**Missing required field:**
+```
+JSON shape
+  .user.email: missing required key
+```
+
+**Unexpected null:**
+```
+JSON shape
+  .user.name: expected String, got NilClass
+    actual: null
+```
+
+**Wrong value (content validation):**
+```
+JSON content
+  .status: expected: "active"
+           got: "pending"
+```
+
+**Array size mismatch:**
+```
+JSON size
+  expected: 5
+  got: 3
+```
+
+**Nested failures show the full path:**
+```
+JSON shape
+  .data.users.0.profile.settings.theme: expected String, got Integer
+    actual: 42
+```
+
+Use `--debug` when running tests to see the full request/response context alongside these messages.
+
+---
+
 ## Quick Reference
 
 ### When to Use What
@@ -538,11 +587,11 @@ json:
 
 | Type | Aliases |
 |------|---------|
-| `string` | — |
-| `integer` | — |
-| `float` | — |
+| `string` | -- |
+| `integer` | -- |
+| `float` | -- |
 | `number` | `numeric` |
 | `boolean` | `bool` |
 | `hash` | `object` |
-| `array` | — |
+| `array` | -- |
 | `nil` | `null` |

@@ -84,10 +84,10 @@ Control output detail with verbosity flags:
 
 | Flag | Level | Shows |
 |------|-------|-------|
-| (none) | 0 | Minimal — dots for progress, summary only |
-| `-v` / `--verbose` | 1 | All steps with pass/fail status |
-| `-vv` / `--debug` | 2 | Add request/response for failures |
-| `-vvv` / `--trace` | 3 | Show request/response for all steps |
+| (none) | 0 | Minimal, dots for progress, summary only |
+| `--verbose` | 1 | All steps with pass/fail status |
+| `--debug` | 2 | Add request/response for failures |
+| `--trace` | 3 | Show request/response for all steps |
 
 ### Default Output (Level 0)
 
@@ -101,7 +101,7 @@ Finished in 0.076s
 ### Verbose Output (Level 1)
 
 ```bash
-spec_forge run -v
+spec_forge run --verbose
 ```
 
 ```
@@ -124,7 +124,7 @@ spec_forge run -v
 ### Debug Output (Level 2)
 
 ```bash
-spec_forge run -vv
+spec_forge run --debug
 ```
 
 Shows request/response context for failures:
@@ -162,7 +162,7 @@ Shows request/response context for failures:
 ### Trace Output (Level 3)
 
 ```bash
-spec_forge run -vvv
+spec_forge run --trace
 ```
 
 Shows full request/response for all steps, including passing ones:
@@ -269,10 +269,10 @@ end
 
 ```bash
 # Quick feedback loop
-spec_forge run users -v
+spec_forge run users --verbose
 
 # Debug a failing test
-spec_forge run users --tags failing -vv
+spec_forge run users --tags failing --debug
 
 # View docs while developing
 spec_forge serve
@@ -313,6 +313,6 @@ spec_forge serve --ui redoc
 
 ## Related Documentation
 
-- [Writing Tests](Writing-Tests) — Blueprint syntax
-- [Configuration](Configuration) — Environment setup
-- [Documentation Generation](Documentation-Generation) — OpenAPI options
+- [Writing Tests](Writing-Tests) -- Blueprint syntax
+- [Configuration](Configuration) -- Environment setup
+- [Documentation Generation](Documentation-Generation) -- OpenAPI options

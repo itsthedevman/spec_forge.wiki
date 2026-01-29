@@ -94,7 +94,7 @@ expect:
 
 ## The `matcher.` Prefix
 
-The `matcher.` prefix is a **catch-all** that passes through to RSpec's built-in matchers. If a matcher isn't available in `be.` or `kind_of.`, try it here — it maps directly to RSpec's matcher methods.
+The `matcher.` prefix is a **catch-all** that passes through to RSpec's built-in matchers. If a matcher isn't available in `be.` or `kind_of.`, try it here -- it maps directly to RSpec's matcher methods.
 
 These always use hash form:
 
@@ -195,5 +195,5 @@ Use `matcher.and` to combine multiple conditions:
 
 ## Related Documentation
 
-- [Step Reference](Step-Reference) — Complete expression syntax
-- [Writing Tests](Writing-Tests) — Blueprint structure and validation concepts
+- [Step Reference](Step-Reference) -- Complete expression syntax
+- [Writing Tests](Writing-Tests) -- Blueprint structure and validation concepts

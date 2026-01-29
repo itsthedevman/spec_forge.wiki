@@ -4,7 +4,7 @@ This guide covers debugging techniques in SpecForge to help you troubleshoot tes
 
 ## Verbosity Flags
 
-The quickest way to debug is using CLI verbosity flags — no changes to your blueprints needed:
+The quickest way to debug is using CLI verbosity flags -- no changes to your blueprints needed:
 
 ```bash
 spec_forge run --verbose        # Level 1: Show step names
@@ -29,7 +29,7 @@ For interactive debugging, add `debug: true` to any step:
 
 **Aliases:** `pry: true`, `breakpoint: true`
 
-**Note:** The debug flag does not inherit to nested steps — it only triggers for the step it's defined on.
+**Note:** The debug flag does not inherit to nested steps -- it only triggers for the step it's defined on.
 
 ## Configuring the Debug Handler
 
@@ -171,7 +171,7 @@ See [Callbacks](Callbacks) for more on lifecycle hooks.
 
 ## Related Documentation
 
-- [Running Tests](Running-Tests) — CLI options and verbosity flags
-- [Configuration](Configuration) — Setting up `on_debug`
-- [Callbacks](Callbacks) — Lifecycle hooks for logging
-- [Context System](Context-System) — Understanding variables
+- [Running Tests](Running-Tests) -- CLI options and verbosity flags
+- [Configuration](Configuration) -- Setting up `on_debug`
+- [Callbacks](Callbacks) -- Lifecycle hooks for logging
+- [Context System](Context-System) -- Understanding variables

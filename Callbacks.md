@@ -139,8 +139,57 @@ Apply hooks to all nested steps:
       http_verb: DELETE
 ```
 
+## Execution Order
+
+When hooks are inherited through nesting, they accumulate rather than replace:
+
+```yaml
+- shared:
+    hook:
+      before_step: outer_setup
+      after_step: outer_cleanup
+  steps:
+  - shared:
+      hook:
+        before_step: inner_setup
+        after_step: inner_cleanup
+    steps:
+    - name: "Deeply nested step"
+      request:
+        url: /test
+```
+
+**Execution order for this step:**
+
+```
+before_step: outer_setup   # Parent first
+before_step: inner_setup   # Then child
+[step executes]
+after_step: inner_cleanup  # Child first  
+after_step: outer_cleanup  # Then parent
+```
+
+In other words: `before` hooks run outside-in, `after` hooks run inside-out.
+
+## Deduplication
+
+Hooks are deduplicated by callback name at each scope. If the same callback appears multiple times in the inheritance chain, it only runs once:
+
+```yaml
+- hook:
+    before_step: log_start
+
+- shared:
+    hook:
+      before_step: log_start  # Same callback - won't run twice
+  steps:
+  - name: "Some step"
+```
+
+> **Note:** Deduplication is by callback name only. If you register the same callback with different arguments at different levels, both will run because they're treated as distinct hook definitions.
+
 ## Related Documentation
 
-- [Configuration](Configuration) — Registering callbacks
-- [Step Reference](Step-Reference) — `hook:` and `call:` syntax
-- [Context System](Context-System) — Variable access in callbacks
+- [Configuration](Configuration) -- Registering callbacks
+- [Step Reference](Step-Reference) -- `hook:` and `call:` syntax
+- [Context System](Context-System) -- Variable access in callbacks

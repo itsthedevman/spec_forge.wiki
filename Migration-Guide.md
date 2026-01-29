@@ -5,10 +5,10 @@ SpecForge 1.0 is a complete architectural redesign. This guide walks you through
 ## Overview of Changes
 
 **What changed:**
-- File structure: Named specs → Array of sequential steps
-- Variable syntax: `variables.xxx` → `{{ xxx }}`
-- Storage: `store_as:` → `store:` attribute
-- Directory: `specs/` → `blueprints/`
+- File structure: Named specs -> Array of sequential steps
+- Variable syntax: `variables.xxx` -> `{{ xxx }}`
+- Storage: `store_as:` -> `store:` attribute
+- Directory: `specs/` -> `blueprints/`
 - Global config: Moved from YAML to `forge_helper.rb`
 - Validation: New `shape:` and `schema:` modes
 
@@ -363,6 +363,37 @@ json:
     tags: "{{ matcher.include('featured') }}"
 ```
 
+### Optional and Nullable Fields (New in 1.0)
+
+1.0 introduces type flags for handling fields that may be missing or null -- something 0.7 had no built-in way to express.
+
+| Flag | Meaning | Example |
+|------|---------|---------|
+| `?` | Nullable (value can be null) | `?string` |
+| `*` | Optional (key can be missing) | `*string` |
+
+Flags combine in any order:
+
+```yaml
+json:
+  shape:
+    id: integer           # Required, non-null
+    deleted_at: ?string   # Required, can be null
+    nickname: *string     # Optional, non-null if present
+    bio: *?string         # Optional, can be null
+```
+
+**Behavior matrix:**
+
+| Syntax | Key Missing | Value Null | Value Present |
+|--------|-------------|------------|---------------|
+| `string` | [x] fail | [x] fail | [ok] pass |
+| `?string` | [x] fail | [ok] pass | [ok] pass |
+| `*string` | [ok] pass | [x] fail | [ok] pass |
+| `*?string` | [ok] pass | [ok] pass | [ok] pass |
+
+See [Validating Responses](Validating-Responses) for complete coverage.
+
 ## Headers
 
 ### Global Headers Removed
@@ -645,19 +676,22 @@ url: "/users/{{ store.new_user.body.id }}"
 url: "/users/{{ user_id }}"
 ```
 
-**4. Forgetting `shared:` wrapper for inheritance**
+**4. Combining actions with `steps:`**
+
+You cannot combine action attributes (`request`, `expect`, `call`, `debug`, `store`) with `steps:`. A step either executes an action OR organizes substeps, not both.
+
 ```yaml
-# Wrong - request config won't inherit
+# Wrong - can't mix action with steps
 - name: "Auth requests"
-  request:
+  request:                              # This is an action
     headers:
       Authorization: "Bearer {{ token }}"
-  steps:
+  steps:                                # Can't have both!
   - name: "Get profile"
     request:
-      url: /me  # No auth header!
+      url: /me
 
-# Right
+# Right - use shared: wrapper for inheritance
 - name: "Auth requests"
   shared:
     request:
@@ -666,8 +700,10 @@ url: "/users/{{ user_id }}"
   steps:
   - name: "Get profile"
     request:
-      url: /me  # Has auth header
+      url: /me  # Inherits auth header
 ```
+
+**Why this matters:** The `shared:` wrapper makes inheritance explicit — anything in `shared:` cascades down to nested steps. Without it, there's ambiguity about what applies where.
 
 ## Getting Help
 

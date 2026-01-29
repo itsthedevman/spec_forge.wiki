@@ -271,7 +271,7 @@ See [Context System](Context-System) for detailed coverage of variable scoping, 
 
 ## Related Documentation
 
-- [Step Reference](Step-Reference) — Complete expression syntax
-- [Context System](Context-System) — Variable scoping and storage
-- [Factory Support](Factory-Support) — FactoryBot integration
-- [Factory Lists](Factory-Lists) — Creating multiple factory instances
+- [Step Reference](Step-Reference) -- Complete expression syntax
+- [Context System](Context-System) -- Variable scoping and storage
+- [Factory Support](Factory-Support) -- FactoryBot integration
+- [Factory Lists](Factory-Lists) -- Creating multiple factory instances

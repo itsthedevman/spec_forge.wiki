@@ -89,7 +89,7 @@ spec_forge/
             └── any-name.yml          #   (no nested key magic)
 ```
 
-Only `paths/` and `components/` directories get special treatment. Everything else is just for organization — you can split your root config across multiple files or organize component files however makes sense for your project.
+Only `paths/` and `components/` directories get special treatment. Everything else is just for organization -- you can split your root config across multiple files or organize component files however makes sense for your project.
 
 ### Root Configuration
 
@@ -622,7 +622,7 @@ The combination of working tests and professional documentation makes SpecForge 
 
 ## Related Documentation
 
-- [Writing Tests](Writing-Tests) — Blueprint syntax and structure
-- [Step Reference](Step-Reference) — Complete step configuration options
-- [Running Tests](Running-Tests) — CLI commands and options
-- [Configuration](Configuration) — Global settings and setup
+- [Writing Tests](Writing-Tests) -- Blueprint syntax and structure
+- [Step Reference](Step-Reference) -- Complete step configuration options
+- [Running Tests](Running-Tests) -- CLI commands and options
+- [Configuration](Configuration) -- Global settings and setup

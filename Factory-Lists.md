@@ -99,6 +99,8 @@ FactoryBot provides convenience methods for creating exactly two instances:
           role: "guest"
 ```
 
+**Note:** `create_pair` and `build_pair` are convenience aliases -- they're equivalent to using `size: 2` with the corresponding strategy. Use whichever reads more clearly in your tests.
+
 ## Parameter Aliases
 
 For flexibility, you can use `count` as an alias for `size`:
@@ -141,10 +143,10 @@ Access individual elements using dot notation with indices or method names:
 ```
 
 **Available accessors:**
-- `{{ list.first }}` — First element
-- `{{ list.last }}` — Last element
-- `{{ list.0 }}`, `{{ list.1 }}`, etc. — Index-based access (zero-indexed)
-- `{{ list.size }}` — Number of elements
+- `{{ list.first }}` -- First element
+- `{{ list.last }}` -- Last element
+- `{{ list.0 }}`, `{{ list.1 }}`, etc. -- Index-based access (zero-indexed)
+- `{{ list.size }}` -- Number of elements
 
 ## Example: Testing a Collection Endpoint
 
@@ -169,5 +171,5 @@ Access individual elements using dot notation with indices or method names:
 
 ## Related Documentation
 
-- [Factory Support](Factory-Support) — Basic factory usage and configuration
-- [Dynamic Features](Dynamic-Features) — Using factories with other expressions
+- [Factory Support](Factory-Support) -- Basic factory usage and configuration
+- [Dynamic Features](Dynamic-Features) -- Using factories with other expressions
