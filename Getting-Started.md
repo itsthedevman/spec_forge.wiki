@@ -1,20 +1,24 @@
-This guide will help you quickly set up SpecForge and create your first API tests that generate OpenAPI documentation.
+# Getting Started
+
+This guide walks you through installing SpecForge and creating your first API workflow.
+
+> **Upgrading from 0.7?** The syntax has changed significantly in 1.0. See the **[Migration Guide](Migration-Guide)** before continuing.
 
 ## Installation
 
-Add this line to your application's Gemfile:
+Add SpecForge to your Gemfile:
 
 ```ruby
 gem "spec_forge"
 ```
 
-And then execute:
+Then run:
 
 ```bash
 bundle install
 ```
 
-Or install it yourself as:
+Or install directly:
 
 ```bash
 gem install spec_forge
@@ -22,186 +26,263 @@ gem install spec_forge
 
 ## Initial Setup
 
-Initialize the required directory structure:
+Initialize your project structure:
 
 ```bash
 spec_forge init
 ```
 
-Or with bundle:
-```bash
-bundle exec spec_forge init
-```
-
 This creates the `spec_forge` directory containing:
-- `factories/` - Where factory definitions live
-- `specs/` - Where your test specifications go
-- `forge_helper.rb` - The central configuration file
+
+- `blueprints/` - Your workflow files (YAML)
+- `factories/` - Test data definitions (optional)
+- `openapi/` - Documentation configuration (optional)
+- `forge_helper.rb` - Central configuration
 
 ## Basic Configuration
 
-Open the `forge_helper.rb` file and configure your base API settings:
+Open `spec_forge/forge_helper.rb` and set your API's base URL:
 
 ```ruby
 SpecForge.configure do |config|
-  # Base URL for all requests
   config.base_url = "http://localhost:3000"
-
-  # Default headers sent with every request
-  config.headers = {
-    "Content-Type" => "application/json",
-    "Accept" => "application/json"
-  }
 end
 ```
 
-## Forging Your First Test
+That's the minimum configuration needed. SpecForge handles Content-Type headers automatically based on your request body.
 
-Let's write a simple test that validates your API and can generate OpenAPI documentation. Create a new spec file:
+## Your First Blueprint
+
+Create a new blueprint file:
 
 ```bash
-spec_forge new spec users
+spec_forge new blueprint users
 ```
 
-This creates `spec_forge/specs/users.yml`. Edit it with a simple test:
+This creates `spec_forge/blueprints/users.yml`. Replace its contents with:
 
 ```yaml
-get_user:
-  path: /users/1
-  method: GET
-  expectations:
-  - expect:
-      status: 200
-      headers:
-        Content-Type: "application/json"
-      json:
-        id: 1
-        name: kind_of.string
-        email: /@/
+- name: "Get user"
+  request:
+    url: /users/1
+  expect:
+  - status: 200
+    json:
+      shape:
+        id: integer
+        name: string
+        email: string
 ```
 
-## Running Your Tests
+**What's happening here?**
 
-First, let's run the test to make sure your API is working:
+- The file contains an array of **steps** (each `-` starts a new step)
+- Each step has a `name`, a `request`, and `expect`ations
+- `shape:` validates the response structure - `id` must be an integer, `name` and `email` must be strings
+- No `http_verb` specified means GET (the default)
+
+## Run It
 
 ```bash
 spec_forge run
 ```
 
-You should see RSpec output showing your test results.
+You'll see output like:
 
-## Generating Documentation
+```
+..
 
-Once your tests are passing, you can generate OpenAPI documentation:
+1 blueprint, 1 step, 1 expectation, 0 failures
+
+Finished in 0.012s
+```
+
+For more detail, add verbosity:
+
+```bash
+spec_forge run --verbose
+```
+
+```
+[users] Setup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[users:01] Get user ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  → GET /users/1
+  ✓ (2/2 passed)
+```
+
+## Generate Documentation
+
+Your workflows can become OpenAPI documentation:
 
 ```bash
 spec_forge docs
 ```
 
-This creates OpenAPI specification files based on your test structure.
-
-## Viewing Documentation
-
-To view your documentation in a web interface:
+To view it in your browser:
 
 ```bash
 spec_forge serve
 ```
 
-This will generate the OpenAPI specifications (if needed) and start a local documentation server. In your browser, navigate to `http://localhost:8080` where you'll see a professional Swagger UI interface showing your API endpoint with:
-- Request/response examples
-- Schema definitions
-- Status codes
-- Header requirements
+Visit `http://localhost:8080` to see your API documentation in Swagger UI.
 
-## Understanding What Happened
+## Building a Workflow
 
-SpecForge transformed your simple YAML test into:
-- **A working test** that verifies your API behavior
-- **OpenAPI specifications** that describe your API structure
-- **Documentation** that you can share with your team
-- **A foundation** that you can enhance with additional configuration
+The real power of SpecForge is **sequential workflows** where steps build on each other. Let's create a more realistic example:
 
-The generated OpenAPI specification captures the basic structure from your tests. You can customize and enhance it further using configuration files in the `spec_forge/openapi/config/` directory.
+```yaml
+# spec_forge/blueprints/posts.yml
+- name: "Create a post"
+  request:
+    url: /posts
+    http_verb: POST
+    json:
+      title: "My First Post"
+      content: "Hello, world!"
+  expect:
+  - status: 201
+    json:
+      shape:
+        id: integer
+        title: string
+  store:
+    post_id: "{{ response.body.id }}"
 
-## Documentation Options
-
-Customize your documentation experience:
-
-```bash
-# Use Redoc instead of Swagger UI
-spec_forge serve --ui redoc
-
-# Run on a different port
-spec_forge serve --port 3001
-
-# Force regeneration (ignore cache)
-spec_forge docs --fresh
-spec_forge serve --fresh
-
-# Generate JSON format instead of YAML
-spec_forge docs --format json
+- name: "Verify post was created"
+  request:
+    url: "/posts/{{ post_id }}"
+  expect:
+  - status: 200
+    json:
+      content:
+        title: "My First Post"
 ```
+
+**Key concepts:**
+
+1. **Sequential execution**: Steps run in order, top to bottom
+2. **Variable storage**: `store:` captures values from the response
+3. **String interpolation**: `{{ post_id }}` references stored values
+4. **Validation modes**: `shape:` checks types, `content:` checks exact values
 
 ## Using Dynamic Data
 
-SpecForge integrates with Faker and FactoryBot for generating realistic test data:
+SpecForge integrates with Faker for realistic test data:
 
 ```yaml
-create_user:
-  path: /users
-  method: POST
-  variables:
-    username: faker.internet.username
-    user: factories.user
-  body:
-    name: variables.username
-    email: faker.internet.email
-    company_id: variables.user.company.id
-  expectations:
-  - expect:
-      status: 201
-      json:
-        id: kind_of.integer
-        name: variables.username
-        email: faker.internet.email
+- name: "Create user with random data"
+  request:
+    url: /users
+    http_verb: POST
+    json:
+      name: "{{ faker.name.name }}"
+      email: "{{ faker.internet.email }}"
+  expect:
+  - status: 201
+    json:
+      shape:
+        id: integer
+        name: string
+        email: string
+  store:
+    user_id: "{{ response.body.id }}"
+    user_email: "{{ response.body.email }}"
+
+- name: "Fetch created user"
+  request:
+    url: "/users/{{ user_id }}"
+  expect:
+  - status: 200
+    json:
+      content:
+        email: "{{ user_email }}"
 ```
 
-When this test runs, it validates your API with realistic data and includes examples in the generated documentation.
+You can also use FactoryBot for complex test objects. See [Factory Support](Factory-Support) for details.
 
-## Traditional Testing
+## Sharing Configuration
 
-While documentation generation is a key feature, you can focus purely on testing when needed:
+When multiple steps need the same headers (like authentication), use nesting with `shared:`:
+
+```yaml
+- name: "Login"
+  request:
+    url: /auth/login
+    http_verb: POST
+    json:
+      email: "admin@example.com"
+      password: "password123"
+  expect:
+  - status: 200
+  store:
+    token: "{{ response.body.token }}"
+
+- name: "Authenticated operations"
+  shared:
+    request:
+      headers:
+        Authorization: "Bearer {{ token }}"
+  steps:
+  - name: "Get profile"
+    request:
+      url: /me
+    expect:
+    - status: 200
+
+  - name: "Update profile"
+    request:
+      url: /me
+      http_verb: PUT
+      json:
+        name: "New Name"
+    expect:
+    - status: 200
+```
+
+The `shared:` wrapper applies configuration to all nested steps. Both "Get profile" and "Update profile" inherit the Authorization header.
+
+## Running Specific Tests
 
 ```bash
-# Run tests only (no documentation generation)
-spec_forge run
+# Run a specific blueprint
+spec_forge run blueprints/users.yml
 
-# Run specific tests
-spec_forge run users
-spec_forge run users:get_user
+# Run blueprints matching a tag
+spec_forge run --tags smoke
+
+# Skip certain tags
+spec_forge run --skip-tags slow
 ```
+
+Add tags to your steps for filtering:
+
+```yaml
+- name: "Critical health check"
+  tags: [smoke, critical]
+  request:
+    url: /health
+  expect:
+  - status: 200
+```
+
+## Verbosity Levels
+
+Control how much output you see:
+
+| Flag | Description |
+|------|-------------|
+| (none) | Minimal - dots and failure summaries |
+| `-v` / `--verbose` | Show each step as it executes |
+| `-vv` / `--debug` | Add request/response for failures |
+| `-vvv` / `--trace` | Full details for everything |
 
 ## Next Steps
 
-Now that you have the basics working, explore these advanced features:
+You've got the basics! Here's where to go next:
 
-- [Configuration](Configuration) - Detailed configuration options including OpenAPI customization
-- [Writing Tests](Writing-Tests) - Learn the complete test structure and capabilities
-- [Running SpecForge](Running-SpecForge) - Master all the command-line options
-- [Factory Support](Factory-Support) - Working with test data
-- [Dynamic Features](Dynamic-Features) - Variables, transformations, and more
-- [Context System](Context-System) - Share state between tests using global variables and the store system
-- [Callbacks](Callbacks) - Hook into the test lifecycle with custom Ruby code
-
-## Advanced Features
-
-SpecForge includes powerful features for building comprehensive test suites:
-
-- **Context System** - Manage test state with global variables and a store system for sharing data between tests
-- **Callbacks** - Run custom code at specific points in the test lifecycle
-- **Compound Matchers** - Combine multiple validations with `matcher.and` for precise API contracts
-- **Header Testing** - Validate response headers with specialized matchers
-- **Advanced Matching** - Validate response structure with specialized matchers like `have_size`
-
-These advanced features let you test complex API behaviors while maintaining the clean, declarative YAML syntax that makes SpecForge approachable.
+- **[Writing Tests](Writing-Tests)** - Complete syntax reference for steps, validation, and organization
+- **[Configuration](Configuration)** - Global variables, framework integration, and advanced setup
+- **[Dynamic Features](Dynamic-Features)** - Faker, FactoryBot, transformations, and data generation
+- **[Callbacks](Callbacks)** - Hook into the test lifecycle with custom Ruby code
+- **[Running Tests](Running-Tests)** - All CLI options and filtering strategies
+- **[Documentation Generation](Documentation-Generation)** - Customize your OpenAPI output

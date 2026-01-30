@@ -1,311 +1,195 @@
-SpecForge's callback system lets you hook into the test lifecycle to run custom code at specific points during test execution. This enables powerful integrations with your application and test environment.
+# Callbacks
 
-## Introduction
-
-Callbacks are custom Ruby blocks that you register with SpecForge and then reference in your YAML specs. They allow you to:
-
-- Set up test prerequisites (database state, fixtures, etc.)
-- Clean up after tests complete
-- Log test progress and results
-- Store custom configuration and test data
-- Or whatever your heart desires
+Callbacks let you run custom Ruby code at specific points during test execution. Use them for database setup, cleanup, logging, or any custom logic your tests need.
 
 ## Registering Callbacks
 
-Callbacks are registered in your `forge_helper.rb` file using any of these equivalent methods:
-
-```ruby
-# These all do the same thing
-SpecForge.configure do |config|
-  config.register_callback(:callback_name) do |context|
-    # Your callback code
-  end
-
-  # Aliases for the same functionality
-  config.define_callback(:another_callback) { |context| puts "Running callback" }
-  config.callback(:yet_another) { |context| puts "Also a callback" }
-end
-
-# You can also register callbacks directly
-SpecForge.register_callback(:global_callback) do |context|
-  puts "Callback party"
-end
-```
-
-Each callback receives a context object containing state information relevant to the current execution point.
-
-## Lifecycle Hooks
-
-Callbacks can be registered for these specific points in the test lifecycle:
-
-| Hook | When It Runs | Context Data Available |
-|------|--------------|------------------------|
-| `before_file` | Before running any specs in a file | File metadata |
-| `after_file` | After all specs in a file complete | File metadata |
-| `before_spec` | Before running each spec | File + spec metadata |
-| `after_spec` | After a spec completes | File + spec metadata |
-| `before_each` or just `before` | Before running each expectation | All context data |
-| `after_each` or just `after` | After each expectation completes | All context data including results |
-
-## Using Callbacks in YAML
-
-Reference callbacks in your YAML specs at the global level:
-
-```yaml
-global:
-  callbacks:
-  # File-level callbacks
-  - before_file: setup_database
-    after_file: cleanup_database
-
-  # Expectation-level callbacks
-  - before_each: log_request
-    after_each: log_response
-
-  # Shorthand syntax
-  - before: prepare_test_data  # Same as before_each
-    after: verify_result       # Same as after_each
-```
-
-## Context Data
-
-Each callback receives a context object with data appropriate to its scope. The available properties depend on which lifecycle hook is running:
-
-### File Context (`before_file`/`after_file`)
-- `file_name` - Base name of the current file
-- `file_path` - Absolute path to the current file
-- `forge` - The current Forge object
-
-### Spec Context (`before_spec`/`after_spec`)
-*Includes all File Context plus:*
-- `spec` - The current Spec object
-- `spec_name` - Name of the current spec
-- `variables` - Variables defined for this spec
-
-### Expectation Context (`before_each`/`after_each`)
-*Includes all Spec Context plus:*
-- `expectation` - The current Expectation object
-- `expectation_name` - Name of the current expectation
-- `request` - HTTP request details (in `before_each` and `after_each`)
-- `response` - HTTP response (only in `after_each`)
-- `example_group` - The RSpec example group
-- `example` - The RSpec example
-
-### Additional Context Fields
-*Added to all contexts:*
-- `callback_type` - The type of callback (e.g., "before_file")
-- `callback_timing` - The timing portion (e.g., "before")
-- `callback_scope` - The scope portion (e.g., "file")
-
-## Example Use Cases
-
-### Database Setup and Cleanup
+Register callbacks in `forge_helper.rb`:
 
 ```ruby
 SpecForge.configure do |config|
-  config.register_callback(:prepare_database) do |context|
-    # Clean database before each test
-    DatabaseCleaner.strategy = :transaction
-    DatabaseCleaner.start
+  config.register_callback(:seed_database) do |context|
+    User.create!(email: "test@test.com")
   end
 
-  config.register_callback(:cleanup_database) do |context|
-    # Clean up after each test
+  config.register_callback(:cleanup) do |context|
     DatabaseCleaner.clean
   end
 end
 ```
 
-### Logging and Monitoring
+## Using Callbacks
 
-```ruby
-SpecForge.configure do |config|
-  config.register_callback(:log_test_start) do |context|
-    puts "Running: #{context.spec_name} - #{context.expectation_name}"
-  end
+### Direct Invocation with `call:`
 
-  config.register_callback(:log_test_result) do |context|
-    status = context.response.status
-    symbol = status < 400 ? "✓" : "✗"
-    puts "#{symbol} Result: #{status} for #{context.expectation_name}"
-  end
-end
-```
-
-### Custom Test Data and Configuration
-
-```ruby
-SpecForge.configure do |config|
-  config.register_callback(:setup_test_environment) do |context|
-    # Store test configuration that your tests can reference
-    SpecForge.context.store.set(
-      "app_config",
-      api_version: "v2.1",
-      base_url: "https://staging-api.example.com",
-      timeout_seconds: 30,
-      feature_flags: {
-        advanced_search: true,
-        beta_ui: context.file_name.include?("beta"),  # Conditional features!
-        admin_panel: context.file_name == "admin_tests"
-      }
-    )
-
-    # Store test metadata and computed values
-    SpecForge.context.store.set(
-      "test_metadata",
-      suite_id: SecureRandom.uuid,
-      started_at: Time.current,
-      environment: ENV.fetch("TEST_ENV", "local"),
-      git_commit: `git rev-parse HEAD`.strip
-    )
-
-    # Store test user IDs (perhaps from seeded data)
-    SpecForge.context.store.set(
-      "test_users",
-      admin_id: find_or_create_admin_user.id,
-      regular_id: find_or_create_regular_user.id
-    )
-  end
-
-  private
-
-  def find_or_create_admin_user
-    User.find_or_create_by(email: "admin@test.example") do |user|
-      user.name = "Test Admin"
-      user.role = "admin"
-    end
-  end
-
-  def find_or_create_regular_user
-    User.find_or_create_by(email: "user@test.example") do |user|
-      user.name = "Test User"
-      user.role = "user"
-    end
-  end
-end
-```
-
-Then in your YAML tests, you can reference this custom data:
+Execute a callback immediately as a step:
 
 ```yaml
-global:
-  callbacks:
-  - before_file: setup_test_environment
+- call: seed_database
 
-get_user_profile:
-  path: "/users/{id}"
-  query:
-    id: store.test_users.admin_id
-  headers:
-    X-API-Version: store.app_config.api_version
-    X-Suite-ID: store.test_metadata.suite_id
-  expectations:
-  - expect:
-      status: 200
-
-test_admin_features:
-  path: "/admin/dashboard"
-  query:
-    beta_features: store.app_config.feature_flags.admin_panel
-  expectations:
-  - name: "Admin dashboard loads with correct features"
-    expect:
-      status: 200
+- name: "Test with seeded data"
+  request:
+    url: /users
 ```
 
-### Custom Authentication
-
-```ruby
-SpecForge.configure do |config|
-  config.register_callback(:handle_auth) do |context|
-    # Check if we need to authenticate this request
-    if context.request.headers["Authorization"].blank?
-      # Get a token from our auth service
-      token = AuthService.get_token
-      context.request.headers["Authorization"] = "Bearer #{token}"
-    end
-  end
-end
-```
-
-## Practical Example: Complete Test Flow
-
-Here's a complete example showing multiple callbacks working together:
+### With Arguments
 
 ```yaml
-# In spec_forge/specs/users.yml
-global:
-  callbacks:
-  - before_file: prepare_test_data
-    after_file: cleanup_test_data
-  - before: log_request
-    after: log_response
-
-# Tests follow...
+- call:
+    name: create_users
+    arguments:
+      count: 10
+      role: "admin"
 ```
 
 ```ruby
-# In spec_forge/forge_helper.rb
-SpecForge.configure do |config|
-  # Test data preparation and cleanup
-  config.register_callback(:prepare_test_data) do |context|
-    puts "Setting up test data for #{context.file_name}"
-    # Create required database records, etc.
-  end
+config.register_callback(:create_users) do |context, count:, role:|
+  count.times { User.create!(role: role) }
+end
+```
 
-  config.register_callback(:cleanup_test_data) do |context|
-    puts "Cleaning up after #{context.file_name} tests"
-    # Clean up any created resources
-  end
+### As Lifecycle Hooks
 
-  # Request/response logging
-  config.register_callback(:log_request) do |context|
-    puts "#{context.request.http_verb} #{context.request.url}"
-  end
+Attach callbacks to lifecycle events:
 
-  config.register_callback(:log_response) do |context|
-    status = context.response.status
-    symbol = (200..299).include?(status) ? "✓" : "✗"
-    puts "#{symbol} #{status}: #{context.expectation_name}"
+```yaml
+- hook:
+    before_blueprint: seed_database
+    after_blueprint: cleanup
+
+- name: "Tests run with seeded data"
+  request:
+    url: /users
+```
+
+## Lifecycle Events
+
+| Event | When It Runs |
+|-------|--------------|
+| `before_forge` | Once before all blueprints |
+| `after_forge` | Once after all blueprints |
+| `before_blueprint` | Before each blueprint file |
+| `after_blueprint` | After each blueprint file |
+| `before_step` | Before each step |
+| `after_step` | After each step |
+
+## The Context Object
+
+Every callback receives a `context` parameter. The available properties depend on the hook type:
+
+| Hook Level | Available Properties |
+|------------|---------------------|
+| Forge hooks | `variables`, `forge` |
+| Blueprint hooks | `variables`, `forge`, `blueprint` |
+| Step hooks | `variables`, `forge`, `blueprint`, `step` |
+| `after_step` | All above + `error` (if step failed) |
+
+The context also provides `success?` and `failure?` methods:
+
+```ruby
+config.register_callback(:log_step) do |context|
+  puts "Step: #{context.step&.name}"
+  puts "Variables: #{context.variables.inspect}"
+  
+  if context.failure?
+    puts "Error: #{context.error.message}"
   end
 end
 ```
 
-## Best Practices
+## Configuration-Level Hooks
 
-- **Keep callbacks focused**: Each callback should have a single responsibility
-- **Use naming conventions**: Adopt a consistent naming scheme for callbacks
-- **Handle errors gracefully**: Add error handling to prevent test failures due to callback errors
-- **Use the appropriate scope**: Choose the right lifecycle hook based on when your code needs to run
-- **Document your callbacks**: Add comments explaining what each callback does
-- **Avoid side effects**: Be careful not to change state that affects other tests
-- **Store scope wisely**: Use file scope for data needed across specs, spec scope for temporary data
-
-## Advanced: Accessing the Store in Callbacks
-
-The store system is fully accessible within callbacks, making it perfect for setting up shared test data:
+Register hooks directly in configuration:
 
 ```ruby
 SpecForge.configure do |config|
-  config.register_callback(:after_auth_success) do |context|
-    # Only run this logic after successful login
-    if context.expectation_name.include?("login") && context.response.status == 200
-      token = context.response.body["token"]
-      user_id = context.response.body["user"]["id"]
+  # Named callback attached to event
+  config.register_callback(:log_start) do |context|
+    puts "Starting tests..."
+  end
+  config.before(:forge, :log_start)
 
-      # Store authentication data for subsequent tests
-      SpecForge.context.store.set(
-        "current_session",
-        scope: :file,  # Available to all specs in this file
-        auth_token: token,
-        user_id: user_id,
-        logged_in_at: Time.current
-      )
-
-      puts "Stored session data for user #{user_id}"
-    end
+  # Inline hook
+  config.after(:step) do |context|
+    next unless context.step&.request?
+    puts "Completed: #{context.step.name}"
   end
 end
 ```
 
-This approach lets you build sophisticated test flows that maintain and share state between requests without needing explicit `store_as` directives in every YAML spec.
+## Inheriting Hooks with `shared:`
+
+Apply hooks to all nested steps:
+
+```yaml
+- name: "Database transaction wrapper"
+  shared:
+    hook:
+      before_step: start_transaction
+      after_step: rollback_transaction
+  steps:
+  - name: "Create user"
+    request:
+      url: /users
+      http_verb: POST
+
+  - name: "Delete user"
+    request:
+      url: /users/1
+      http_verb: DELETE
+```
+
+## Execution Order
+
+When hooks are inherited through nesting, they accumulate rather than replace:
+
+```yaml
+- shared:
+    hook:
+      before_step: outer_setup
+      after_step: outer_cleanup
+  steps:
+  - shared:
+      hook:
+        before_step: inner_setup
+        after_step: inner_cleanup
+    steps:
+    - name: "Deeply nested step"
+      request:
+        url: /test
+```
+
+**Execution order for this step:**
+
+```
+before_step: outer_setup   # Parent first
+before_step: inner_setup   # Then child
+[step executes]
+after_step: inner_cleanup  # Child first  
+after_step: outer_cleanup  # Then parent
+```
+
+In other words: `before` hooks run outside-in, `after` hooks run inside-out.
+
+## Deduplication
+
+Hooks are deduplicated by callback name at each scope. If the same callback appears multiple times in the inheritance chain, it only runs once:
+
+```yaml
+- hook:
+    before_step: log_start
+
+- shared:
+    hook:
+      before_step: log_start  # Same callback - won't run twice
+  steps:
+  - name: "Some step"
+```
+
+> **Note:** Deduplication is by callback name only. If you register the same callback with different arguments at different levels, both will run because they're treated as distinct hook definitions.
+
+## Related Documentation
+
+- [Configuration](Configuration) -- Registering callbacks
+- [Step Reference](Step-Reference) -- `hook:` and `call:` syntax
+- [Context System](Context-System) -- Variable access in callbacks

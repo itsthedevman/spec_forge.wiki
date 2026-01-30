@@ -1,373 +1,318 @@
-SpecForge's context system provides a powerful way to share state between tests and manage test data. It consists of three main components:
+# Context System
 
-1. **Global Variables** - File-level shared variables accessible across all specs
-2. **Variables System** - Spec and expectation level variables with precedence rules
-3. **Store** - A flexible mechanism for saving and retrieving test results and custom data between expectations
+SpecForge manages data through two types of variables: **global** (configuration-defined) and **local** (blueprint-defined). Understanding how they interact is key to writing effective tests.
+
+## Variable Types
+
+| Type | Defined In | Scope | Persists Across |
+|------|-----------|-------|-----------------|
+| Global | `forge_helper.rb` | All blueprints | Entire test run |
+| Local | `store:` in blueprints | Current blueprint | Steps within blueprint |
 
 ## Global Variables
 
-Global variables let you define values at the file level that are accessible across all specs in that file. These variables are executed and memoized once at the start of the file execution, making them ideal for shared configuration, common test data, and other values that multiple specs need.
+Global variables are defined in configuration and available everywhere:
 
-```yaml
-# Define global variables at the file level
-global:
-  variables:
-    api_version: "v2"
-    environment: "test"
-    admin_credentials:
-      email: "admin@example.com"
-      password: "adminpass123"
-
-# Use global variables in any spec in the file
-get_users:
-  path: "/api/{version}/users"
-  query:
-    version: global.variables.api_version
-  expectations:
-    - expect:
-        status: 200
-        json:
-          environment: global.variables.environment
+```ruby
+# forge_helper.rb
+SpecForge.configure do |config|
+  config.global_variables = {
+    api_version: "v1",
+    admin_email: "admin@test.com",
+    default_headers: {
+      "Accept" => "application/json"
+    }
+  }
+end
 ```
 
-Global variables are useful for:
+Access them with `{{ variable_name }}`:
 
+```yaml
+- name: "Use global config"
+  request:
+    url: "/api/{{ api_version }}/users"
+    headers:
+      X-Admin: "{{ admin_email }}"
+```
+
+**Use global variables for:**
 - API versions and environment settings
-- Shared credentials
-- Common test data
-- Base URLs and paths
+- Shared credentials (use `ENV["SECRET"]` in Ruby config for sensitive values)
+- Constants that never change during test execution
+- Configuration that applies across all blueprints
 
-## Variables System
+## Local Variables
 
-The variables system in SpecForge manages test data at different levels, with specific precedence rules:
+Local variables are defined with `store:` and scoped to the current blueprint.
 
-1. Spec-level variables (base level)
-2. Expectation-level variables (higher precedence)
-
-When a variable exists at both levels, the expectation-level value takes precedence - this allows you to define common variables at the spec level while overriding specific ones for particular test cases:
-
-> **Note**: Global variables operate independently from the spec/expectation variable system. They cannot be overridden by spec or expectation variables, and follow their own separate rules.
-
-> **Important timing detail**: Variables defined at the spec level are run and memoized once before running all the expectations for that spec. Variables defined at the expectation level are run and memoized just before that specific test runs. This means spec-level values remain consistent across all expectations within a spec.
+> ⚠️ **Reserved Names:** Don't use `request`, `response`, or `index` as variable names -- SpecForge overwrites these during execution and your values will be permanently lost. See [Reserved Variable Names](#reserved-variable-names) for details.
 
 ```yaml
-global:
-  variables:
-    base_url: "https://api.example.com"
+- store:
+    user_email: "test@test.com"
+    user_name: "Test User"
 
-create_user:
-  variables:
-    # Spec-level variables
-    username: faker.internet.username
-    status_code: 201
-  expectations:
-    - expect:
-        status: variables.status_code # Uses spec-level value (201)
-        json:
-          username: variables.username
-
-    - variables:
-        # Expectation-level variables that override spec-level
-        status_code: 422 # Takes precedence over spec-level value
-        username: "" # Takes precedence over spec-level value
-      expect:
-        status: variables.status_code # Will be 422 from expectation-level
+- name: "Create user"
+  request:
+    url: /users
+    http_verb: POST
+    json:
+      email: "{{ user_email }}"
+      name: "{{ user_name }}"
 ```
 
-In this example:
+### Capturing Response Values
 
-- `base_url` is available to all specs as a global variable
-- `username` and `status_code` are defined at the spec level for all expectations
-- The second expectation defines its own `status_code` and `username`, which take precedence for that specific expectation only
-- The first expectation still uses the original spec-level values
-
-## The Store System
-
-The store system allows you to save test data and reference it in subsequent tests. It captures test state including requests, responses, variables, and custom data. This is incredibly useful for:
-
-- Testing workflows that span multiple requests
-- Using IDs or tokens from previous responses
-- Storing custom configuration and metadata
-- Validating that data from one endpoint matches data from another
-
-### Storing API Response Data
-
-Use the `store_as` directive to save a response:
+When a step has `request:`, SpecForge sets `request` and `response` variables that remain available for the rest of that step:
 
 ```yaml
-create_user:
-  path: "/users"
-  method: post
-  body:
-    name: "John Doe"
-    email: "john@example.com"
-  # This stores the entire response (status, headers, body)
-  store_as: new_user
-  expectations:
-    - expect:
-        status: 201
+- name: "Create user"
+  request:
+    url: /users
+    http_verb: POST
+    json:
+      name: "Jane"
+  store:
+    user_id: "{{ response.body.id }}"
+    user_email: "{{ response.body.email }}"
+    request_url: "{{ request.url }}"
+
+- name: "Get the user"
+  request:
+    url: "/users/{{ user_id }}"
 ```
 
-### Accessing Stored Response Data
+**Lifecycle:** `request` and `response` are available during `expect:`, `store:`, and `after_step` hooks for that step. They're cleared after the step fully completes -- you cannot access a previous step's response directly.
 
-Reference stored data using the `store.` prefix:
+### Updating Variables
+
+Later `store:` steps overwrite earlier values:
 
 ```yaml
-get_user:
-  path: "/users/{id}"
-  query:
-    # Use the ID from the previously stored response
-    id: store.new_user.body.id
-  expectations:
-    - expect:
-        status: 200
-        json:
-          # Verify that the name matches what we created
-          name: store.new_user.body.name
-          email: store.new_user.body.email
+- store:
+    counter: 1
+
+- name: "First request"
+  request:
+    url: /count
+    query:
+      n: "{{ counter }}"    # counter = 1
+
+- store:
+    counter: 2
+
+- name: "Second request"
+  request:
+    url: /count
+    query:
+      n: "{{ counter }}"    # counter = 2
 ```
 
-### Storing Custom Data via Callbacks
+## Variable Lookup
 
-Beyond API responses, you can store custom configuration, test metadata, or any other data you need via callbacks. The store system now uses OpenStruct for maximum flexibility, allowing you to store any structure you want:
+When you reference `{{ variable_name }}`, SpecForge checks:
 
-```ruby
-# In your forge_helper.rb
-SpecForge.configure do |config|
-  config.register_callback(:setup_test_config) do |context|
-    # Store custom configuration data
-    SpecForge.context.store.set(
-      "test_config",
-      api_version: "v2.1",
-      environment: "staging",
-      feature_flags: {
-        advanced_search: true,
-        beta_ui: false
-      }
-    )
+1. **Local variables first** (from `store:`)
+2. **Global variables second** (from `config.global_variables`)
 
-    # Store test metadata
-    SpecForge.context.store.set(
-      "test_metadata",
-      suite_id: SecureRandom.uuid,
-      started_at: Time.current,
-      test_users: {
-        admin_id: 1001,
-        regular_id: 1002
-      }
-    )
-
-    # Store computed values or external API results
-    SpecForge.context.store.set(
-      "external_data",
-      weather_api_key: ENV['WEATHER_API_KEY'],
-      timezone_offset: Time.zone.utc_offset / 3600,
-      build_info: {
-        commit: `git rev-parse HEAD`.strip,
-        branch: `git branch --show-current`.strip
-      }
-    )
-  end
-end
-```
-
-Then reference this custom data in your tests:
+This means local variables can **shadow** global ones:
 
 ```yaml
-global:
-  callbacks:
-    - before_file: setup_test_config
+# Global: api_token = "global_secret"
 
-get_search_results:
-  path: "/search"
-  headers:
-    X-API-Version: store.test_config.api_version
-    X-Suite-ID: store.test_metadata.suite_id
-  query:
-    advanced: store.test_config.feature_flags.advanced_search
-  expectations:
-    - expect:
-        status: 200
+- name: "Uses global"
+  request:
+    headers:
+      Authorization: "Bearer {{ api_token }}"  # "global_secret"
+
+- store:
+    api_token: "local_override"
+
+- name: "Uses local"
+  request:
+    headers:
+      Authorization: "Bearer {{ api_token }}"  # "local_override"
 ```
 
-### Store Scopes
+**Shadowing is scoped to the blueprint** -- other blueprints still see the original global value.
 
-SpecForge supports two store scopes:
+## Reserved Variable Names
 
-1. **File scope** (default): Stored data is available throughout the entire file
+These names are reserved and will be overwritten when SpecForge needs them:
 
-   ```yaml
-   store_as: new_user # Available to all specs in the file
-   ```
+| Name | Set When | Contains |
+|------|----------|----------|
+| `request` | Step has `request:` | Current request data |
+| `response` | Step has `request:` | Response status, headers, body |
+| `index` | Inside `generate.array` | Current array index |
 
-2. **Spec scope**: Stored data is only available within the current spec
-   ```yaml
-   store_as: spec.temp_data # Only available within this spec
-   ```
-
-Custom data stored via callbacks also supports scoping:
-
-```ruby
-# File scope (default)
-SpecForge.context.store.set("global_config", api_version: "v2")
-
-# Spec scope (cleared between specs)
-SpecForge.context.store.set("temp_data", scope: :spec, session_id: "abc123")
-```
-
-Spec-scoped data is automatically cleared between specs to prevent unintended data leakage.
-
-### What Gets Stored
-
-When you use `store_as`, the following data is saved:
-
-- **Request information**:
-
-  - `store.id.request.url` - The full URL
-  - `store.id.request.http_verb` - The HTTP method
-  - `store.id.request.headers` - Request headers
-  - `store.id.request.body` - Request body
-
-- **Response information**:
-
-  - `store.id.status` - The HTTP status code
-  - `store.id.headers` - Response headers
-  - `store.id.body` - Parsed response body
-
-- **Test context**:
-  - `store.id.variables` - Variables available during the test
-
-For custom data, you can store any structure you need - the store will accept any data and make it accessible via dot notation.
-
-## Practical Example: Authentication Flow with Custom Configuration
-
-Here's a complete example showing how the context system works in a typical authentication flow with custom configuration:
+**Warning:** If you store values in these names, they will be overwritten and then deleted -- your original values are **not** restored.
 
 ```yaml
-global:
-  variables:
+# [x] Don't do this - will be lost
+- store:
+    response: "my value"
+
+- name: "Makes a request"
+  request:
+    url: /test
+  store:
+    # "response" now contains the HTTP response
+    # Your "my value" is gone forever
+```
+
+## Dot Notation
+
+Access nested data with dots:
+
+```yaml
+- store:
+    user:
+      profile:
+        name: "Alice"
+        settings:
+          theme: "dark"
+
+- name: "Use nested data"
+  request:
+    json:
+      name: "{{ user.profile.name }}"
+      theme: "{{ user.profile.settings.theme }}"
+```
+
+### Array Access
+
+Use numeric indices (zero-based):
+
+```yaml
+- store:
+    posts:
+      - title: "First"
+      - title: "Second"
+      - title: "Third"
+
+- name: "Access array elements"
+  request:
+    json:
+      first_title: "{{ posts.0.title }}"     # "First"
+      second_title: "{{ posts.1.title }}"    # "Second"
+```
+
+### Deep Nesting
+
+Combine hash and array access:
+
+```yaml
+- store:
+    user_id: "{{ response.body.users.0.profile.settings.notifications.email }}"
+```
+
+## Blueprint Isolation
+
+Each blueprint starts with a clean local variable slate:
+
+```yaml
+# users.yml
+- store:
+    token: "user_token"
+# token exists only in users.yml
+
+# posts.yml  
+- name: "This fails"
+  request:
+    headers:
+      Authorization: "{{ token }}"  # Error: token not defined
+```
+
+Global variables are the exception -- they're available everywhere.
+
+## Practical Patterns
+
+### Authentication Flow
+
+```yaml
+- store:
     credentials:
-      email: "user@example.com"
-      password: "password123"
-  callbacks:
-    - before_file: setup_test_environment
+      email: "test@example.com"
 
-# Login and get token
-login:
-  path: "/auth/login"
-  method: post
-  headers:
-    X-API-Version: store.app_config.api_version
-    X-Environment: store.app_config.environment
-  body: global.variables.credentials
-  store_as: auth
-  expectations:
-    - expect:
-        status: 200
-        json:
-          token: kind_of.string
-          user:
-            email: global.variables.credentials.email
+- name: "Login"
+  request:
+    url: /auth/login
+    http_verb: POST
+    json:
+      email: "{{ credentials.email }}"
+      password: "{{ env.TEST_PASSWORD }}"
+  store:
+    token: "{{ response.body.token }}"
+    user_id: "{{ response.body.user.id }}"
 
-# Use the token to access a protected resource
-get_profile:
-  path: "/profile"
-  headers:
-    Authorization:
-      transform.join:
-        - "Bearer "
-        - store.auth.body.token
-    X-API-Version: store.app_config.api_version
-  expectations:
-    - expect:
-        status: 200
-        json:
-          email: global.variables.credentials.email
-
-# Verify feature flags affect behavior
-test_features:
-  path: "/dashboard"
-  headers:
-    Authorization:
-      transform.join:
-        - "Bearer "
-        - store.auth.body.token
-  query:
-    beta_features: store.app_config.feature_flags.beta_dashboard
-    user_id: store.test_metadata.test_users.admin_id
-  expectations:
-    - expect:
-        status: 200
+- name: "Authenticated requests"
+  shared:
+    request:
+      headers:
+        Authorization: "Bearer {{ token }}"
+  steps:
+  - name: "Get profile"
+    request:
+      url: "/users/{{ user_id }}"
 ```
 
-With the corresponding callback:
-
-```ruby
-SpecForge.configure do |config|
-  config.register_callback(:setup_test_environment) do |context|
-    SpecForge.context.store.set(
-      "app_config",
-      api_version: "v2.1",
-      environment: "test",
-      feature_flags: {
-        beta_dashboard: true,
-        advanced_search: false
-      }
-    )
-
-    SpecForge.context.store.set(
-      "test_metadata",
-      test_users: {
-        admin_id: 1001,
-        regular_id: 1002
-      },
-      test_run_info: {
-        started_at: Time.current,
-        suite_id: SecureRandom.uuid
-      }
-    )
-  end
-end
-```
-
-This example demonstrates all three components of the context system working together:
-
-1. Global variables for credentials
-2. Variable precedence for different expectations
-3. Store functionality to capture API responses AND custom configuration
-
-> **💡 Pro tip**: The store system is incredibly flexible! You can store complex nested data structures, computed values, or even the results of external API calls. Some advanced use cases include storing database IDs from test fixtures, caching expensive computations between tests, or maintaining state for multi-step workflows that span dozens of requests. The store accepts any data structure - from simple strings to deeply nested hashes with arrays and custom objects!
-
-## Using the Context System with Callbacks
-
-The context system is also accessible in callbacks, which we'll cover in more detail in the [Callbacks](Callbacks) documentation. Here's a quick example:
-
-```ruby
-SpecForge.configure do |config|
-  config.define_callback :after_login do |context|
-    # Access stored data in the callback
-    token = SpecForge.context.store["auth"].body["token"]
-
-    # Store additional computed data
-    SpecForge.context.store.set(
-      "session_info",
-      token_expires_at: 1.hour.from_now,
-      user_permissions: ["read", "write"],
-      calculated_metrics: {
-        login_duration: Time.current - context.started_at,
-        request_count: context.request_count || 0
-      }
-    )
-
-    puts "Successfully logged in with token: #{token}"
-  end
-end
-```
-
-Then reference this callback in your YAML:
+### Factory Data
 
 ```yaml
-global:
-  callbacks:
-    - after_each: after_login
+- store:
+    user: "{{ factories.user }}"
+    posts:
+      factories.post:
+        count: 3
+
+- name: "User has posts"
+  request:
+    url: "/users/{{ user.id }}/posts"
+  expect:
+  - json:
+      size: 3
 ```
+
+### Building Complex Data
+
+```yaml
+- store:
+    base_user:
+      name: "{{ faker.name.name }}"
+      email: "{{ faker.internet.email }}"
+
+- name: "Create with generated data"
+  request:
+    url: /users
+    http_verb: POST
+    json:
+      name: "{{ base_user.name }}"
+      email: "{{ base_user.email }}"
+      role: "user"
+  store:
+    created_user_id: "{{ response.body.id }}"
+```
+
+## Debugging Variables
+
+Use `debug: true` to inspect variable state:
+
+```yaml
+- store:
+    token: "{{ response.body.token }}"
+
+- name: "Debug point"
+  debug: true    # Drops into debugger
+  request:
+    url: /test
+```
+
+In the debugger, access `context.variables` to see all current values.
+
+## Related Documentation
+
+- [Configuration](Configuration) -- Global variables setup
+- [Step Reference](Step-Reference) -- `store:` syntax details
+- [Debugging](Debugging) -- Inspecting variable state
