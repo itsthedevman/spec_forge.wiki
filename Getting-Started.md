@@ -267,14 +267,14 @@ Add tags to your steps for filtering:
 
 ## Verbosity Levels
 
-Control how much output you see:
+Control output detail with verbosity flags:
 
-| Flag | Description |
-|------|-------------|
-| (none) | Minimal - dots and failure summaries |
-| `-v` / `--verbose` | Show each step as it executes |
-| `-vv` / `--debug` | Add request/response for failures |
-| `-vvv` / `--trace` | Full details for everything |
+| Flag | Level | Shows |
+|------|-------|-------|
+| (none) | 0 | Minimal, dots for progress, summary only |
+| `--verbose` | 1 | All steps with pass/fail status |
+| `--debug` | 2 | Add request/response for failures |
+| `--trace` | 3 | Show request/response for all steps |
 
 ## Next Steps
 
