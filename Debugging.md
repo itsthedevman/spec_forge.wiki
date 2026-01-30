@@ -1,5 +1,3 @@
-# Debugging
-
 This guide covers debugging techniques in SpecForge to help you troubleshoot test failures and understand what's happening during test execution.
 
 ## Verbosity Flags

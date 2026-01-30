@@ -1,5 +1,3 @@
-# Dynamic Features
-
 SpecForge offers several ways to make your tests dynamic and data-driven through expressions, data generation, and variable management.
 
 ## Expressions Overview

@@ -1,5 +1,3 @@
-# Validating Responses
-
 This guide covers everything you need to know about validating JSON responses in SpecForge. For quick reference, see [Step Reference - JSON Validation](Step-Reference#json-validation).
 
 ## Choosing Your Approach

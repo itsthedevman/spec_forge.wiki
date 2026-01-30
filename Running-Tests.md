@@ -1,5 +1,3 @@
-# Running Tests
-
 SpecForge provides CLI commands for running tests, generating documentation, and managing your project.
 
 ## Quick Reference

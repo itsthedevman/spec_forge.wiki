@@ -1,5 +1,3 @@
-# Documentation Generation
-
 SpecForge's documentation generation transforms your YAML blueprints into OpenAPI specifications. This guide covers the complete documentation workflow, from basic generation to advanced customization through the configuration system.
 
 > **Note**: SpecForge currently supports OpenAPI 3.0.x specifications. Support for OpenAPI 3.1+ is planned for future releases.

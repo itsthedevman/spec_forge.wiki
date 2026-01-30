@@ -1,5 +1,3 @@
-# Context System
-
 SpecForge manages data through two types of variables: **global** (configuration-defined) and **local** (blueprint-defined). Understanding how they interact is key to writing effective tests.
 
 ## Variable Types

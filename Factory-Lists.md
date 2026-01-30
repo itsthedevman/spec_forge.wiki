@@ -1,5 +1,3 @@
-# Factory Lists
-
 SpecForge supports creating multiple factory instances at once using the `size` parameter. This feature makes it easier to generate test data for scenarios involving collections of objects.
 
 ## Basic Usage

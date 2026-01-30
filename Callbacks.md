@@ -1,5 +1,3 @@
-# Callbacks
-
 Callbacks let you run custom Ruby code at specific points during test execution. Use them for database setup, cleanup, logging, or any custom logic your tests need.
 
 ## Registering Callbacks

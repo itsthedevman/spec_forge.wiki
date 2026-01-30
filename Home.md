@@ -1,5 +1,3 @@
-# SpecForge
-
 SpecForge is a YAML-based API testing framework for Ruby applications. Write readable test specifications, get both executable tests and OpenAPI documentation from a single source of truth.
 
 ## Quick Start

@@ -1,5 +1,3 @@
-# Getting Started
-
 This guide walks you through installing SpecForge and creating your first API workflow.
 
 > **Upgrading from 0.7?** The syntax has changed significantly in 1.0. See the **[Migration Guide](Migration-Guide)** before continuing.

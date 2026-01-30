@@ -1,5 +1,3 @@
-# Step Reference
-
 Complete reference for all step configuration in SpecForge blueprints. For a conceptual introduction, see [Writing Tests](Writing-Tests).
 
 ---

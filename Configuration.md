@@ -1,5 +1,3 @@
-# Configuration
-
 SpecForge configuration lives in `forge_helper.rb`, created when you run `spec_forge init`. This file controls global settings, variables, callbacks, and framework integration.
 
 ## Basic Configuration

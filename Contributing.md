@@ -1,5 +1,3 @@
-# Contributing
-
 Thank you for considering contributing to SpecForge! This guide explains how to contribute to the project effectively.
 
 ## Code of Conduct

@@ -1,4 +1,4 @@
-# Migration Guide: 0.7 to 1.0
+## Migrating from 0.7 to 1.0
 
 SpecForge 1.0 is a complete architectural redesign. This guide walks you through migrating your existing tests to the new step-based workflow system.
 

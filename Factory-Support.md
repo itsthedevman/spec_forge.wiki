@@ -1,5 +1,3 @@
-# Factory Support
-
 SpecForge integrates with FactoryBot to help you create test objects easily. It supports both Ruby factories and YAML-defined factories.
 
 ## YAML Factory Definitions

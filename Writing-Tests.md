@@ -1,5 +1,3 @@
-# Writing Tests
-
 This guide teaches you how to write SpecForge blueprints. For complete attribute details, see the [Step Reference](Step-Reference).
 
 ## How Blueprints Work
