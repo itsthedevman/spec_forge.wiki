@@ -67,24 +67,23 @@ require_relative "../config/environment"
 
 ### RSpec Integration
 
+SpecForge uses RSpec internally for expectations. You can load your existing RSpec configuration:
 ```ruby
-# Include your existing RSpec configuration
+# Load your RSpec helpers, matchers, and configuration
 require_relative "../spec/spec_helper"
+```
 
-# Access RSpec configuration directly
+If needed, you can access RSpec's configuration directly:
+```ruby
 SpecForge.configure do |config|
-  config.rspec.before(:suite) do
-    DatabaseCleaner.strategy = :truncation
-    DatabaseCleaner.clean_with(:truncation)
-  end
-
-  config.rspec.around do |example|
-    DatabaseCleaner.cleaning do
-      example.run
-    end
+  # Access RSpec config if you have specific requirements
+  config.rspec.configure do |rspec_config|
+    rspec_config.formatter = :documentation
   end
 end
 ```
+
+**Note:** For lifecycle hooks and callbacks, use SpecForge's native hooks (`before_blueprint`, `after_step`, etc.) instead of RSpec's callbacks. See [Callbacks](Callbacks) for details.
 
 ### Custom Requires
 
