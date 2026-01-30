@@ -34,7 +34,9 @@ Use `variables:` when you need the same generated value in multiple attributes:
 ```yaml
 # spec_forge/factories/employee.yml
 variables:
-  hire_date: "{{ faker.date.backward(days: 365) }}"
+  hire_date:
+    faker.date.backward:
+      days: 365
 
 attributes:
   name: "{{ faker.name.name }}"
@@ -86,7 +88,9 @@ attributes:
 model_class: User  # Factory name differs from model
 
 variables:
-  hire_date: "{{ faker.date.backward(days: 90) }}"
+  hire_date:
+    faker.date.backward:
+      days: 90
 
 attributes:
   name: "{{ faker.name.name }}"
@@ -103,7 +107,9 @@ traits:
     active: false
   
   veteran:
-    hired_at: "{{ faker.date.backward(days: 365) }}"
+    hired_at:
+      faker.date.backward:
+        days: 365
 ```
 
 ## Factory Configuration

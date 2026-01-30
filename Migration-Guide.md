@@ -360,7 +360,8 @@ json:
 json:
   content:
     id: "{{ kind_of.integer }}"
-    tags: "{{ matcher.include('featured') }}"
+    tags:
+      matcher.include: "featured"
 ```
 
 ### Optional and Nullable Fields (New in 1.0)
